@@ -1,11 +1,11 @@
-// The Winter Larder v0.1.0 — browser presentation.
+// The Winter Larder v0.2.0 — browser presentation.
 // Canvas 2D cross-section burrow: sky strip, grass, earth strata,
 // authored mole, seed-packet menu over the live burrow. The sim
 // lives in physics.js (pure, deterministic); this file owns
 // drawing, input, sound and the menu/HUD wiring.
 import {
   VERSION, LEVELS, POUCH_CAP, createRun, applyAction, rankFor, cellAt,
-} from './physics.js?v=0.1.0';
+} from './physics.js?v=0.2.0';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -126,7 +126,7 @@ resize();
 
 // Board rect: sky strip + grass above, burrow cross-section below.
 function boardRect() {
-  const top = Math.max(168, H * 0.23);
+  const top = Math.max(192, H * 0.265); // clear of the HUD board
   const availW = W * 0.94;
   const availH = H - top - 96;
   const cell = Math.min(availW / run.w, availH / run.h);
@@ -145,26 +145,37 @@ function rr(x, y, w, h, r) {
   ctx.closePath();
 }
 
+// Season chill: light cools burrow by burrow toward first snow
+// (0 at Burrow I, 1 at Burrow XII). Palette only — the sim
+// never reads it.
+const chill = () => Math.min(1, levelIndex / 8);
+function mixHex(a, b, t) {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(',')})`;
+}
+
 function drawSky(t) {
+  const ch = chill();
   const skyH = Math.max(118, H * 0.2);
   const g = ctx.createLinearGradient(0, 0, 0, skyH);
-  g.addColorStop(0, '#a8c4d4');
-  g.addColorStop(0.6, '#d9dfc4');
-  g.addColorStop(1, '#f0e2bc');
+  g.addColorStop(0, mixHex('#a8c4d4', '#7e97b4', ch));
+  g.addColorStop(0.6, mixHex('#d9dfc4', '#c3cbc0', ch));
+  g.addColorStop(1, mixHex('#f0e2bc', '#e6e2d4', ch));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, skyH);
   // low autumn sun
-  const sx = W * 0.84, sy = skyH * 0.52;
+  const sx = W * 0.84, sy = skyH * (0.52 + ch * 0.18); // sun sinks as winter nears
   const sg = ctx.createRadialGradient(sx, sy, 4, sx, sy, skyH * 0.85);
   sg.addColorStop(0, 'rgba(255,214,140,.95)');
   sg.addColorStop(0.25, 'rgba(244,190,110,.55)');
   sg.addColorStop(1, 'rgba(244,190,110,0)');
   ctx.fillStyle = sg;
   ctx.fillRect(0, 0, W, skyH);
-  ctx.fillStyle = '#f7d488';
-  ctx.beginPath(); ctx.arc(sx, sy, skyH * 0.17, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = mixHex('#f7d488', '#e8ddc2', ch);
+  ctx.beginPath(); ctx.arc(sx, sy, skyH * (0.17 - ch * 0.04), 0, Math.PI * 2); ctx.fill();
   // distant hedge line
-  ctx.fillStyle = '#7d8f5e';
+  ctx.fillStyle = mixHex('#7d8f5e', '#5f705c', ch);
   ctx.beginPath();
   ctx.moveTo(0, skyH);
   for (let x = 0; x <= W; x += 26) {
@@ -187,8 +198,8 @@ function drawSky(t) {
       ctx.quadraticCurveTo(tx + dir * th * 0.24, by - th * 0.1, tx + dir * th * 0.36, by - th * 0.2);
       ctx.stroke();
     }
-    // last russet leaves clinging
-    for (let l = 0; l < 7; l++) {
+    // last russet leaves clinging — fewer every burrow
+    for (let l = 0; l < Math.round(7 * (1 - ch)); l++) {
       ctx.fillStyle = ['#b04a2a', '#c97b3a', '#d9a441'][l % 3];
       const lx = tx + (hash(fx * 100, l, 3) - 0.5) * th * 0.7;
       const ly = ty - th * (0.55 + hash(fx * 100, l, 4) * 0.45);
@@ -197,8 +208,8 @@ function drawSky(t) {
   }
   // grass band
   const gg = ctx.createLinearGradient(0, skyH - 14, 0, skyH + 16);
-  gg.addColorStop(0, '#7d9a52');
-  gg.addColorStop(1, '#54683a');
+  gg.addColorStop(0, mixHex('#7d9a52', '#6d8560', ch));
+  gg.addColorStop(1, mixHex('#54683a', '#46543e', ch));
   ctx.fillStyle = gg;
   ctx.fillRect(0, skyH - 12, W, 28);
   ctx.strokeStyle = 'rgba(84,104,58,.9)';
@@ -210,6 +221,18 @@ function drawSky(t) {
     ctx.quadraticCurveTo(x + 2, skyH - 10 - bh * 0.7, x + 4 + hash(x, 9, 6) * 4, skyH - 10 - bh);
     ctx.stroke();
   }
+  if (ch > 0.4) {
+    // frost silvering the grass tips
+    ctx.strokeStyle = `rgba(226,238,244,${(ch - 0.4) * 1.1})`;
+    ctx.lineWidth = 1.6;
+    for (let x = 6; x < W; x += 17) {
+      const bh = 7 + hash(x, 9, 5) * 9;
+      ctx.beginPath();
+      ctx.moveTo(x + 3, skyH - 10 - bh * 0.55);
+      ctx.lineTo(x + 4 + hash(x, 9, 6) * 4, skyH - 10 - bh);
+      ctx.stroke();
+    }
+  }
   // molehills
   for (const fx of [0.18, 0.48, 0.74]) {
     const mx = W * fx;
@@ -218,8 +241,8 @@ function drawSky(t) {
     ctx.fillStyle = '#7d5a38';
     ctx.beginPath(); ctx.ellipse(mx - 8, skyH, 26, 10, 0, Math.PI, 0); ctx.fill();
   }
-  // falling leaves
-  for (const leaf of leaves) {
+  // falling leaves — the fall thins as the season turns
+  for (const leaf of leaves.slice(0, Math.round(leaves.length * (1 - ch * 0.8)))) {
     const lx = ((leaf.x + t * 0.008 * leaf.s) % 1) * W;
     const ly = ((leaf.y + t * 0.02 * leaf.s) % 0.34) * H;
     ctx.save();

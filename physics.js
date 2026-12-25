@@ -1,9 +1,9 @@
-// The Winter Larder v0.1.0 — pure deterministic sim.
+// The Winter Larder v0.2.0 — pure deterministic sim.
 // No DOM, no canvas, no Math.random: dig rules, named denials,
 // ranks, and the three depth systems (breath, loose-soil
 // collapse, frost front) defined and unit-tested here, sealed
 // in the UI until M4 unseals them burrow by burrow.
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export const POUCH_CAP = 3;
 
@@ -61,6 +61,61 @@ export const LEVELS = [
       '#.....sW####',
       '#.####sW####',
       '#.....sW####',
+      '############',
+    ],
+  },
+  {
+    name: 'The Deep Pockets',
+    quota: 6, par: 52, budget: 58, spoiledAllowance: 1,
+    breathMax: 18, frostEvery: 10,
+    rules: { breath: false, loose: false, frost: false },
+    hint: 'Six worms and every one counts. Some sleep behind two plugs — count the digging before you commit your cheeks.',
+    grid: [
+      '############',
+      '#L.....ssW##',
+      '#.####.##W##',
+      '#M..v..sW###',
+      '#.###o.#sW##',
+      '#......sW###',
+      '#.####sW####',
+      '############',
+    ],
+  },
+  {
+    name: 'The Cold Pantry',
+    quota: 7, par: 63, budget: 69, spoiledAllowance: 0,
+    breathMax: 20, frostEvery: 9,
+    rules: { breath: false, loose: false, frost: false },
+    hint: 'Eight worms sleep here and the larder wants seven — leave the meanest pocket sleeping, and mind the order of your three hauls.',
+    grid: [
+      '###########',
+      '#L....ssW##',
+      '#.###.##W##',
+      '#M.v..sW###',
+      '#.##o.#sW##',
+      '#.....ssW##',
+      '#.###.#sW##',
+      '#.....sW###',
+      '#.###sW####',
+      '###########',
+    ],
+  },
+  {
+    name: 'The Long Store',
+    quota: 8, par: 73, budget: 79, spoiledAllowance: 0,
+    breathMax: 22, frostEvery: 8,
+    rules: { breath: false, loose: false, frost: false },
+    hint: 'Every worm counts and the grass is already white at the edges — plan all three hauls before the first dig.',
+    grid: [
+      '############',
+      '#L.....ssW##',
+      '#.####.##W##',
+      '#M..v..sW###',
+      '#.###o.#sW##',
+      '#......ssW##',
+      '#.####.#sW##',
+      '#......sW###',
+      '#.####sW####',
       '############',
     ],
   },
@@ -249,45 +304,75 @@ export function legalActions(run) {
   return acts;
 }
 
-function stateKey(run) {
-  return [
-    run.pos.x, run.pos.y,
-    run.cells.join(''),
-    run.carried.join(','),
-    run.delivered, run.deliveredSpoiled,
-    run.rules.frost ? run.frostRow : '',
-  ].join('|');
-}
-
 // Exact BFS solver (tests + par certification). Returns
 // { par, path } for the fewest moves that store the quota, or
-// null. Budget is ignored; par is the optimum.
-export function solve(levelIndex, opts = {}) {
-  const start = createRun(levelIndex, { ...opts, budget: 9999 });
-  if (start.delivered >= start.level.quota) return { par: 0, path: [] };
+// null. Budget is ignored; par is the optimum. State key is
+// compact: dug-bitmap over the originally diggable cells (full
+// grid only when loose soil can move), position, pouch counts,
+// delivered counts and the frost row. Parent pointers, no path
+// copying — burrows IV-VI need the speed.
+export function solveLevel(level, opts = {}) {
+  const { w, h, cells, start, larder } = parseLevel(level);
+  const startRun = {
+    levelIndex: -1, level, w, h, cells: cells.slice(),
+    pos: { ...start }, larder, carried: [], delivered: 0,
+    deliveredSpoiled: 0, moves: 0, budget: 9999,
+    rules: { ...level.rules, ...(opts.rules || {}) },
+    breath: level.breathMax, frostRow: 0, status: 'playing',
+    loseReason: null, lastEvent: null,
+  };
+  if (startRun.delivered >= level.quota) return { par: 0, path: [] };
+  const diggable = [];
+  cells.forEach((c, i) => { if (c === 's' || c === 'o' || c === 'W') diggable.push(i); });
+  const loose = startRun.rules.loose;
+  const keyOf = (run) => {
+    let dug = '';
+    if (loose) dug = run.cells.join('');
+    else for (const i of diggable) dug += run.cells[i] === '.' ? '1' : '0';
+    const good = run.carried.filter((c) => c === 'good').length;
+    return [run.pos.x, run.pos.y, dug, good, run.carried.length - good,
+      run.delivered, run.deliveredSpoiled,
+      run.rules.frost ? run.frostRow : ''].join('|');
+  };
   // Dominance: BFS visits in move order, so a state revisited
   // with no more breath than a previous visit is dominated.
-  const seen = new Map([[stateKey(start), start.breath]]);
-  let queue = [{ run: start, path: [] }];
+  const seen = new Map([[keyOf(startRun), startRun.breath]]);
+  let queue = [{ run: startRun, parent: null, action: null, depth: 0 }];
+  const actions = [
+    { type: 'move', dx: 1, dy: 0 }, { type: 'move', dx: -1, dy: 0 },
+    { type: 'move', dx: 0, dy: 1 }, { type: 'move', dx: 0, dy: -1 },
+    { type: 'unload' },
+  ];
+  if (startRun.rules.frost) actions.push({ type: 'wait' });
   while (queue.length) {
     const next = [];
-    for (const { run, path } of queue) {
-      for (const action of legalActions(run)) {
-        if (action.type === 'wait' && !run.rules.frost) continue;
-        const child = cloneRun(run);
+    for (const node of queue) {
+      for (const action of actions) {
+        if (action.type === 'unload' &&
+            (node.run.carried.length === 0 ||
+             node.run.pos.x !== larder.x || node.run.pos.y !== larder.y)) continue;
+        const child = cloneRun(node.run);
         child.budget = 9999;
         const res = applyAction(child, action);
         if (!res.ok || child.status === 'lost') continue;
-        const childPath = [...path, action];
-        if (child.status === 'won') return { par: childPath.length, path: childPath };
-        const key = stateKey(child);
+        const childNode = { run: child, parent: node, action, depth: node.depth + 1 };
+        if (child.status === 'won') {
+          const path = [];
+          for (let n = childNode; n.parent; n = n.parent) path.push(n.action);
+          return { par: childNode.depth, path: path.reverse() };
+        }
+        const key = keyOf(child);
         if (!seen.has(key) || seen.get(key) < child.breath) {
           seen.set(key, child.breath);
-          next.push({ run: child, path: childPath });
+          next.push(childNode);
         }
       }
     }
     queue = next;
   }
   return null;
+}
+
+export function solve(levelIndex, opts = {}) {
+  return solveLevel(LEVELS[levelIndex], opts);
 }

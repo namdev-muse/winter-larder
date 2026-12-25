@@ -29,20 +29,26 @@ costs a move against the first-snow budget.
 Stock the quota before the snow. Rank S/A/B is graded against
 solver par, and the paw-stamp goes on the seed packet.
 
-## Burrows (v0.1.0)
+## Burrows (v0.2.0)
 
 | Burrow | Name | Quota | Par | Snow |
 | --- | --- | --- | --- | --- |
 | I | The First Digging | 3 | 23 | 29 |
 | II | The Long Haul Home | 4 | 42 | 48 |
 | III | The Mole's Round | 5 | 44 | 50 |
+| IV | The Deep Pockets | 6 | 52 | 58 |
+| V | The Cold Pantry | 7 | 63 | 69 |
+| VI | The Long Store | 8 | 73 | 79 |
 
-Three burrows are dug; nine seed packets wait sealed. Burrow I
+Six burrows are dug; six seed packets wait sealed. Burrow I
 teaches dig, pouch and store; II forces a return haul; III
 offers seven worms for a quota of five and asks you to choose
-your route.
+your route. IV hides worms behind double plugs and wants every
+one of its six; V wants seven of eight across three hauls; VI
+wants all eight while the grass silvers at the edges — the
+light cools burrow by burrow toward first snow.
 
-![Burrow III, plugs and worms](docs/screenshots/burrow3-1280x720.png)
+![Burrow VI, the long store](docs/screenshots/burrow6-1280x720.png)
 
 Three depth rules are seeded in the soil, sealed for now:
 **breath** (digging underground drains it; air vents and the
