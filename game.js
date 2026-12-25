@@ -1,11 +1,11 @@
-// The Winter Larder v0.5.0 — browser presentation.
+// The Winter Larder v1.0.0 — browser presentation.
 // Canvas 2D cross-section burrow: sky strip, grass, earth strata,
 // authored mole, seed-packet menu over the live burrow. The sim
 // lives in physics.js (pure, deterministic); this file owns
 // drawing, input, sound and the menu/HUD wiring.
 import {
   VERSION, LEVELS, POUCH_CAP, createRun, applyAction, rankFor, cellAt,
-} from './physics.js?v=0.5.0';
+} from './physics.js?v=1.0.0';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
