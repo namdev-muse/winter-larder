@@ -1,5 +1,24 @@
 # The Winter Larder — devlog
 
+## v0.5.0 — the burrow becomes the hero (M5 PEAK pass)
+
+Graphics and menu max-out, no rule changes. The burrow-board
+HUD moved from a banner squashing the dig to a seed-packet
+board nailed beside it, so the cross-section fills the screen
+and the mole reads at play size (bigger, outlined, scarf and
+claws clear, warm lantern glow at the larder under a wide
+hanging LARDER sign). Packed earth lightened against near-black
+tunnel hollows with lit mouth rims; the frost front now draws
+its icy line across the board with crystal sparkle, snow
+settles on the grass and first flakes fall over the late
+burrows — winter shown, not told. Breath pips grew up with a
+count, the larder quota shows as worm pips, the hint lives on
+the board instead of overlapping the dig, and digs/stores/
+slumps/frost rows pop legibility floaters in the world.
+Seed packets gained earth-strata art strips; the menu preview
+burrow sits fully beside the packets instead of cropped
+behind them.
+
 ## v0.4.0 — the rules unseal (M4)
 
 Breath, loose soil and the frost front go live: VII The Air
