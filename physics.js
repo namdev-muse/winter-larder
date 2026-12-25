@@ -1,9 +1,10 @@
-// The Winter Larder v0.3.0 — pure deterministic sim.
+// The Winter Larder v0.4.0 — pure deterministic sim.
 // No DOM, no canvas, no Math.random: dig rules, named denials,
 // ranks, and the three depth systems (breath, loose-soil
-// collapse, frost front) defined and unit-tested here, sealed
-// in the UI until M4 unseals them burrow by burrow.
-export const VERSION = '0.3.0';
+// collapse, frost front) unsealed burrow by burrow from VII:
+// breath alone, loose soil alone, frost alone, then all three
+// combined in X-XII.
+export const VERSION = '0.4.0';
 
 export const POUCH_CAP = 3;
 
@@ -11,8 +12,9 @@ export const POUCH_CAP = 3;
 //   # packed earth (never diggable)   . open tunnel
 //   L larder chamber (store here)     M mole start (tunnel)
 //   s soil plug (diggable)            W worm in soil (diggable)
-//   o loose soil plug (diggable; falls when bound, M4)
-//   v air vent tunnel (refills breath when bound, M4)
+//   o loose soil plug (diggable; falls when bound, settles
+//     as rubble 'r' — two digs through, 'R' is half-dug)
+//   v air vent tunnel (refills breath when bound)
 export const LEVELS = [
   {
     name: 'The First Digging',
@@ -121,10 +123,10 @@ export const LEVELS = [
   },
   {
     name: 'The Air Shafts',
-    quota: 7, par: 69, budget: 75, spoiledAllowance: 1,
+    quota: 7, par: 73, budget: 79, spoiledAllowance: 1,
     breathMax: 8, frostEvery: 10,
-    rules: { breath: false, loose: false, frost: false },
-    hint: 'Root chimneys breathe sweet air into the deep rows — the sealed Breath packet opens here next. Mind how far the deep pockets sit from a vent.',
+    rules: { breath: true, loose: false, frost: false },
+    hint: 'Breath is live: every step underground drains it, root vents and the larder refill it. At no breath, digging is refused — plan vent to vent.',
     grid: [
       '############',
       '#L.....ssW##',
@@ -139,29 +141,29 @@ export const LEVELS = [
   },
   {
     name: 'The Loose Earth',
-    quota: 8, par: 73, budget: 79, spoiledAllowance: 0,
+    quota: 8, par: 75, budget: 81, spoiledAllowance: 0,
     breathMax: 20, frostEvery: 9,
-    rules: { breath: false, loose: false, frost: false },
-    hint: 'Pale sandy plugs trickle grains — the sealed Loose soil packet opens here next. Note which tunnels run beneath them.',
+    rules: { breath: false, loose: true, frost: false },
+    hint: 'Loose soil is live: pale sandy plugs slump into the corridor mouths and settle as rubble — two digs to clear. Choose which mouths to open first.',
     grid: [
       '############',
       '#L.....ssW##',
-      '#.####.##W##',
+      '##o######W##',
       '#M..v..sW###',
-      '#.##oo.#sW##',
+      '##o#####sW##',
       '#......ssW##',
-      '#.####.#sW##',
-      '#..o...sW###',
+      '##o#####sW##',
+      '#......sW###',
       '#.####sW####',
       '############',
     ],
   },
   {
     name: 'The Frost Line',
-    quota: 8, par: 73, budget: 79, spoiledAllowance: 1,
+    quota: 8, par: 77, budget: 83, spoiledAllowance: 1,
     breathMax: 20, frostEvery: 9,
-    rules: { breath: false, loose: false, frost: false },
-    hint: 'Frost is coming down the rows from the grass — the sealed Frost front packet opens here next. Shallow worms will not wait forever.',
+    rules: { breath: false, loose: false, frost: true },
+    hint: 'The frost front is live: every nine moves frost takes another row from the grass, and a worm dug from a frosted row is frozen solid. Shallow worms first.',
     grid: [
       '############',
       '#L....ssW###',
@@ -177,37 +179,37 @@ export const LEVELS = [
   },
   {
     name: 'The Far Larder',
-    quota: 8, par: 73, budget: 79, spoiledAllowance: 0,
-    breathMax: 18, frostEvery: 8,
-    rules: { breath: false, loose: false, frost: false },
-    hint: 'The larder sits at the far end of this burrow and every pocket faces the other way — haul home against your habits.',
+    quota: 8, par: 80, budget: 86, spoiledAllowance: 1,
+    breathMax: 8, frostEvery: 12,
+    rules: { breath: true, loose: true, frost: true },
+    hint: 'All three rules live, and the larder sits at the far end: breath, slumping earth and frost together, hauled home against your habits.',
     grid: [
       '############',
       '##Wss.....L#',
-      '##W##.####.#',
+      '##W##o####.#',
       '###Ws..v..M#',
-      '##Ws#.o###.#',
+      '##Ws#o####.#',
       '##Wss......#',
-      '##Ws#.####.#',
-      '###Ws......#',
+      '##Ws#o####.#',
+      '###Ws..v...#',
       '####Ws####.#',
       '############',
     ],
   },
   {
     name: 'The Ninth Worm',
-    quota: 8, par: 73, budget: 79, spoiledAllowance: 0,
-    breathMax: 20, frostEvery: 8,
-    rules: { breath: false, loose: false, frost: false },
-    hint: 'Nine worms sleep here and the larder wants eight — leave the meanest pocket sleeping, whichever end of the burrow it hides in.',
+    quota: 8, par: 82, budget: 88, spoiledAllowance: 0,
+    breathMax: 9, frostEvery: 12,
+    rules: { breath: true, loose: true, frost: true },
+    hint: 'Nine worms sleep here and the larder wants eight — under breath, loose earth and frost, leave the meanest pocket sleeping.',
     grid: [
       '############',
       '#L.....ssW##',
-      '#.####.##W##',
+      '##o###o##W##',
       '#M..v..sW###',
-      '#.###o.#sW##',
+      '##o###o#sW##',
       '#......ssW##',
-      '#.####.#sW##',
+      '##o###.#sW##',
       '#..v...sW###',
       '#.####sW####',
       '#.....sW####',
@@ -216,18 +218,18 @@ export const LEVELS = [
   },
   {
     name: 'The First Snow',
-    quota: 8, par: 73, budget: 79, spoiledAllowance: 0,
-    breathMax: 18, frostEvery: 7,
-    rules: { breath: false, loose: false, frost: false },
-    hint: 'Triple plugs, deep pockets, frost at the grass roots — plan all three hauls before the first dig. Winter is at the door.',
+    quota: 8, par: 85, budget: 91, spoiledAllowance: 0,
+    breathMax: 8, frostEvery: 12,
+    rules: { breath: true, loose: true, frost: true },
+    hint: 'Triple plugs, slumping mouths, thin air, frost at the grass roots — plan all three hauls before the first dig. Winter is at the door.',
     grid: [
       '############',
       '#L....sssW##',
-      '#.####.##W##',
+      '##o###.##W##',
       '#M..v..sW###',
-      '#.###o.#sW##',
+      '##o###.#sW##',
       '#......ssW##',
-      '#.####.#sW##',
+      '##o###.#sW##',
       '#..v...sW###',
       '#.####sW####',
       '############',
@@ -310,8 +312,11 @@ function settle(run, event) {
   if (run.rules.frost) {
     run.frostRow = Math.min(run.h, Math.floor(run.moves / run.level.frostEvery));
   }
-  // Loose soil: falls one cell into open tunnel below (never
-  // onto the mole), repeatedly until it rests.
+  // Loose soil: falls into open tunnel below (never onto the
+  // mole) until it rests; fallen earth settles as rubble 'r',
+  // which takes two digs to clear ('R' half-dug). A plug still
+  // in its wall, or held up by the mole beneath it, stays 'o'
+  // and digs in one — pre-dig it or pay the rubble toll.
   if (run.rules.loose) {
     let fell = true;
     let guard = 0;
@@ -327,6 +332,12 @@ function settle(run, event) {
             run.cells[idx(run, x, y + 1)] = 'o';
             fell = true;
             event.collapsed = (event.collapsed || 0) + 1;
+            // resting on solid ground (not the mole): rubble
+            const under = y + 2 < run.h ? run.cells[idx(run, x, y + 2)] : '#';
+            const moleUnder = run.pos.x === x && run.pos.y === y + 2;
+            if (under !== '.' && !moleUnder) {
+              run.cells[idx(run, x, y + 1)] = 'r';
+            }
           }
         }
       }
@@ -379,7 +390,15 @@ export function applyAction(run, action) {
     if (target === '#') {
       return deny('Packed earth — no claw gets through that.');
     }
-    if (target === 's' || target === 'o' || target === 'W') {
+    if (target === 'r') {
+      // first dig at settled rubble: it cracks, the mole stays
+      if (run.rules.breath && run.breath <= 0) {
+        return deny('Out of breath — find an air vent before digging on.');
+      }
+      run.cells[idx(run, nx, ny)] = 'R';
+      return settle(run, { type: 'dig-rubble', x: nx, y: ny, was: 'r' });
+    }
+    if (target === 's' || target === 'o' || target === 'W' || target === 'R') {
       if (target === 'W' && run.carried.length >= POUCH_CAP) {
         return deny('Your cheek pouches are full — haul them to the larder.');
       }
@@ -418,237 +437,254 @@ export function legalActions(run) {
   return acts;
 }
 
-// Exact BFS solver (tests + par certification). Returns
+// Exact solver (tests + par certification). Returns
 // { par, path } for the fewest moves that store the quota, or
-// null. Budget is ignored; par is the optimum. Sealed burrows
-// use the packed-number solver; bound-rule burrows use the
-// compact bound solver above.
+// null. Budget is ignored; par is the optimum. One packed A*
+// serves sealed and bound burrows alike (the old sealed BFS
+// exploded on the nine-worm burrow).
 
-// Fast exact BFS for sealed-rule burrows (M3): state is a
-// dug-bitmap over diggable cells + position + pouch + delivered,
-// packed into one number key, parent pointers in flat arrays.
-// Same optimum as the general solver below (validated against
-// burrows I-VI pars); bound-rule solves keep the general path.
-function solveSealed(level) {
+// Packed exact A* for bound-rule burrows (M4): state is a
+// dug-bitmap over diggable cells + position + pouch good/spoiled
+// + delivered good/spoiled, packed into one number key; breath
+// and loose-plug positions (o/r/R/gone) ride along with Pareto
+// dominance (shallower-or-equal depth and no-less breath wins;
+// frost row is a function of depth, so shallower dominates).
+// Transition semantics mirror applyAction/settle exactly,
+// including rubble's two digs. The admissible heuristic prices
+// the haul trips still owed: each trip to the larder must reach
+// its farthest worm and come back, so segment maxima of
+// worm-to-larder distances (grouped by pouch capacity) bound
+// the remaining moves; breath, frost and rubble only add.
+// Validated against BFS pars on burrows IV/VII/IX.
+function solveBound(level, rules) {
   const { w, h, cells, start, larder } = parseLevel(level);
-  const diggable = [];
-  const bitOf = new Map();
+  const N = w * h;
+  const bitOf = new Int16Array(N).fill(-1);
+  let nDig = 0;
+  const loose0 = [];
+  const wormCells = [];
   cells.forEach((c, i) => {
-    if (c === 's' || c === 'o' || c === 'W') { bitOf.set(i, diggable.length); diggable.push(i); }
+    if (c === 's' || c === 'o' || c === 'W') bitOf[i] = nDig++;
+    if (c === 'o') loose0.push(i);
+    if (c === 'W') wormCells.push(i);
   });
-  if (diggable.length > 34) return null;
+  const nLoose = rules.loose ? loose0.length : 0;
   const startPos = start.y * w + start.x;
   const larderPos = larder.y * w + larder.x;
-  const keyOf = (mask, pos, carried, delivered) =>
-    ((mask * 256 + pos) * 4 + carried) * 16 + delivered;
-  const keys = [keyOf(0, startPos, 0, 0)];
-  const parents = [-1];
-  const acts = [-1];
-  const seen = new Set(keys);
-  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  for (let head = 0; head < keys.length; head++) {
-    const key = keys[head];
-    const delivered = key % 16;
-    const carried = Math.floor(key / 16) % 4;
-    const pos = Math.floor(key / 64) % 256;
-    const mask = Math.floor(key / 16384);
-    const px = pos % w, py = Math.floor(pos / w);
-    const push = (nmask, npos, ncarried, ndelivered, act) => {
-      const nkey = keyOf(nmask, npos, ncarried, ndelivered);
-      if (seen.has(nkey)) return -1;
-      seen.add(nkey);
-      keys.push(nkey); parents.push(head); acts.push(act);
-      return keys.length - 1;
-    };
-    const finish = (nodeIdx) => {
-      const path = [];
-      for (let n = nodeIdx; parents[n] >= 0; n = parents[n]) {
-        const a = acts[n];
-        path.push(a === 4 ? { type: 'unload' }
-          : { type: 'move', dx: DIRS[a][0], dy: DIRS[a][1] });
-      }
-      return { par: path.length, path: path.reverse() };
-    };
-    if (pos === larderPos && carried > 0) {
-      const nd = delivered + carried;
-      const idx = push(mask, pos, 0, nd, 4);
-      if (nd >= level.quota) {
-        if (idx >= 0) return finish(idx);
-        // already-seen winning state cannot happen (game would
-        // have ended), but guard anyway
-        keys.push(keyOf(mask, pos, 0, nd)); parents.push(head); acts.push(4);
-        return finish(keys.length - 1);
-      }
-    }
-    for (let d = 0; d < 4; d++) {
-      const nx = px + DIRS[d][0], ny = py + DIRS[d][1];
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-      const ni = ny * w + nx;
-      const c = cells[ni];
-      if (c === '#') continue;
-      const bit = bitOf.get(ni);
-      if (bit !== undefined && !(mask & (2 ** bit))) {
-        if (c === 'W' && carried >= POUCH_CAP) continue;
-        push(mask + 2 ** bit, ni, carried + (c === 'W' ? 1 : 0), delivered, d);
-      } else {
-        push(mask, ni, carried, delivered, d);
+  const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+  const nbr = new Array(N);
+  for (let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const list=[];
+    for(let d=0;d<4;d++){const nx=x+DIRS[d][0],ny=y+DIRS[d][1];
+      if(nx>=0&&ny>=0&&nx<w&&ny<h) list.push([d,ny*w+nx,nx,ny]);}
+    nbr[y*w+x]=list;
+  }
+  // all-pairs dist ignoring dig state (# blocked)
+  const dist = new Int16Array(N*N).fill(999);
+  for (let s=0;s<N;s++){
+    if (cells[s]==='#') continue;
+    const q=[s]; dist[s*N+s]=0;
+    for(let head=0;head<q.length;head++){
+      const cur=q[head];
+      for(const [,ni] of nbr[cur]){
+        if(cells[ni]==='#'||dist[s*N+ni]!==999) continue;
+        dist[s*N+ni]=dist[s*N+cur]+1; q.push(ni);
       }
     }
   }
-  return null;
-}
+  const wormBit = wormCells.map(i=>bitOf[i]);
+  const wormDistLarder = wormCells.map(i=>dist[larderPos*N+i]);
+  const totalWorms = wormCells.length;
 
+  // admissible heuristic (see design notes)
+  function heuristic(mask,pos,cg,cs,del){
+    const need = level.quota - del - cg;
+    const dHome = dist[pos*N+larderPos];
+    if (need<=0) return dHome + (cg+cs>0?1:0);
+    const D=[];
+    for(let i=0;i<totalWorms;i++) if(!(mask & (2**wormBit[i]))) D.push(wormDistLarder[i]);
+    if (D.length<need) return 9999;
+    D.sort((a,b)=>a-b);
+    const chosen=D.slice(0,need); // ascending
+    const free=POUCH_CAP-cg-cs;
+    const caps=[];
+    let remaining=need, first=true;
+    while(remaining>0){ const c=first?free:POUCH_CAP; caps.push(c); remaining-=c; first=false; if(caps.length>6) break; }
+    const t=caps.length;
+    // min sum of segment maxima over capacity orderings:
+    // sort chosen descending, group largest together.
+    const desc=chosen.slice().reverse();
+    let bestM=Infinity;
+    const perms=new Set();
+    (function permute(arr,l){
+      if(l===arr.length){ const k=arr.join(','); if(!perms.has(k)){perms.add(k);
+        let idx=0,M=0;
+        for(const c of arr){ if(idx>=desc.length) break; if(c>0){M+=desc[idx]; idx+=c;} }
+        if(M<bestM)bestM=M;
+      } return; }
+      for(let i=l;i<arr.length;i++){ [arr[l],arr[i]]=[arr[i],arr[l]]; permute(arr,l+1); [arr[l],arr[i]]=[arr[i],arr[l]]; }
+    })(caps.slice(),0);
+    let lb=Math.max(2*bestM-dHome, dHome);
+    return lb+t; // + unload per segment
+  }
 
-// Compact exact BFS for bound-rule burrows (M3/M4): same state
-// as the sealed solver plus pouch spoiled count, delivered
-// spoiled, breath, frost row and loose-plug positions, packed
-// as a string key with flat parent arrays. Transition semantics
-// mirror applyAction/settle exactly (validated against the
-// general solver's ablation pars on burrows I/II/IV/VII).
-// Breath dominance: a state revisited with no more breath than
-// a previous (shallower-or-equal) visit is dominated.
-function solveBound(level, rules) {
-  const { w, h, cells, start, larder } = parseLevel(level);
-  const bitOf = new Map();
-  cells.forEach((c, i) => {
-    if (c === 's' || c === 'o' || c === 'W') bitOf.set(i, bitOf.size);
-  });
-  const startPos = start.y * w + start.x;
-  const larderPos = larder.y * w + larder.x;
-  const loose0 = [];
-  cells.forEach((c, i) => { if (c === 'o') loose0.push(i); });
-  // state: [mask, pos, carriedGood, carriedSpoiled, delivered,
-  //         deliveredSpoiled, breath, frostRow, looseCsv]
-  const keyOf = (s) => s.join(',');
-  const startState = [0, startPos, 0, 0, 0, 0, level.breathMax, 0,
-    rules.loose ? loose0.join('.') : ''];
-  const states = [startState];
-  const parents = [-1];
-  const acts = [-1];
-  const depths = [0];
-  const seen = new Map([[keyOf(startState), level.breathMax]]);
-  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const cellOf = (mask, loose, i) => {
-    if (loose.includes(i)) return 'o';
-    const bit = bitOf.get(i);
-    if (bit !== undefined && (mask & (2 ** bit))) return '.';
+  let cap=1<<20,count=0;
+  let aMask=new Float64Array(cap),aPos=new Int16Array(cap),aCg=new Int8Array(cap),
+    aCs=new Int8Array(cap),aDel=new Int8Array(cap),aDels=new Int8Array(cap),
+    aBreath=new Int8Array(cap),aParent=new Int32Array(cap),aAct=new Int8Array(cap),
+    aDepth=new Int16Array(cap),aF=new Int16Array(cap);
+  let aLoose=new Int16Array(cap*Math.max(1,nLoose)); // encoded pos*4+state(0=o,1=r,2=R,3=gone->pos=-1)
+  function grow(){ cap*=2;
+    const cp=(a,T,mult=1)=>{const n=new T(cap*mult);n.set(a);return n;};
+    aMask=cp(aMask,Float64Array);aPos=cp(aPos,Int16Array);aCg=cp(aCg,Int8Array);
+    aCs=cp(aCs,Int8Array);aDel=cp(aDel,Int8Array);aDels=cp(aDels,Int8Array);
+    aBreath=cp(aBreath,Int8Array);aParent=cp(aParent,Int32Array);aAct=cp(aAct,Int8Array);
+    aDepth=cp(aDepth,Int16Array);aF=cp(aF,Int16Array);
+    aLoose=cp(aLoose,Int16Array,Math.max(1,nLoose));
+  }
+  // heap of node indices by (f asc, depth desc)
+  const heap=[];
+  const heapPush=(i)=>{heap.push(i);let c=heap.length-1;
+    while(c>0){const p=(c-1)>>1;
+      if(aF[heap[c]]<aF[heap[p]]||(aF[heap[c]]===aF[heap[p]]&&aDepth[heap[c]]>aDepth[heap[p]])){
+        [heap[c],heap[p]]=[heap[p],heap[c]];c=p;}else break;}};
+  const heapPop=()=>{const top=heap[0],last=heap.pop();
+    if(heap.length){heap[0]=last;let c=0;
+      for(;;){let l=2*c+1,r=l+1,best=c;
+        if(l<heap.length&&(aF[heap[l]]<aF[heap[best]]||(aF[heap[l]]===aF[heap[best]]&&aDepth[heap[l]]>aDepth[heap[best]])))best=l;
+        if(r<heap.length&&(aF[heap[r]]<aF[heap[best]]||(aF[heap[r]]===aF[heap[best]]&&aDepth[heap[r]]>aDepth[heap[best]])))best=r;
+        if(best===c)break;[heap[c],heap[best]]=[heap[best],heap[c]];c=best;}}
+    return top;};
+
+  const seen=new Map(); // packKey -> array of [looseKey, depth, breath]
+  const packKey=(mask,pos,cg,cs,del,dels)=>((((mask*256+pos)*4+cg)*4+cs)*16+del)*16+dels;
+  function tryAdd(mask,pos,cg,cs,del,dels,breath,loose,parent,act,depth){
+    if(dels>level.spoiledAllowance) return -1;
+    const hh=heuristic(mask,pos,cg,cs,del);
+    if(hh>=9999) return -1;
+    const key=packKey(mask,pos,cg,cs,del,dels);
+    let lk=0; for(let j=0;j<nLoose;j++) lk=lk*1024+(loose[j]+4);
+    let bucket=seen.get(key);
+    if(bucket){
+      for(const e of bucket){
+        if(e[0]!==lk) continue;
+        if(e[1]<=depth&&e[2]>=breath) return -1;
+      }
+      // drop entries dominated by new
+      for(let i=bucket.length-1;i>=0;i--){
+        const e=bucket[i];
+        if(e[0]===lk&&depth<=e[1]&&breath>=e[2]) bucket.splice(i,1);
+      }
+      bucket.push([lk,depth,breath]);
+    } else seen.set(key,[[lk,depth,breath]]);
+    if(count>=cap) grow();
+    const i=count++;
+    aMask[i]=mask;aPos[i]=pos;aCg[i]=cg;aCs[i]=cs;aDel[i]=del;aDels[i]=dels;
+    aBreath[i]=breath;aParent[i]=parent;aAct[i]=act;aDepth[i]=depth;aF[i]=depth+hh;
+    for(let j=0;j<nLoose;j++) aLoose[i*nLoose+j]=loose[j];
+    heapPush(i);
+    return i;
+  }
+  const looseStateAt=(loose,i)=>{
+    for(let j=0;j<nLoose;j++){const e=loose[j]; if(e>=0&&Math.floor(e/4)===i) return e%4;}
+    return -1;
+  };
+  const cellOf=(mask,loose,i)=>{
+    const st=looseStateAt(loose,i);
+    if(st>=0) return st===0?'o':st===1?'r':'R';
+    const bit=bitOf[i];
+    if(bit>=0&&(mask&(2**bit))) return '.';
     return cells[i];
   };
-  for (let head = 0; head < states.length; head++) {
-    const [mask, pos, cg, cs, del, dels, breath, frostRow, looseCsv] = states[head];
-    const depth = depths[head];
-    const loose = looseCsv === '' ? [] : looseCsv.split('.').map(Number);
-    const px = pos % w, py = Math.floor(pos / w);
-    const finish = (idx) => {
-      const path = [];
-      for (let n = idx; parents[n] >= 0; n = parents[n]) {
-        const a = acts[n];
-        path.push(a === 4 ? { type: 'unload' } : a === 5 ? { type: 'wait' }
-          : { type: 'move', dx: DIRS[a][0], dy: DIRS[a][1] });
-      }
-      return { par: path.length, path: path.reverse() };
-    };
-    // settle() mirror: breath, frost, loose fall, win/lose.
-    // Returns the settled state or null if lost.
-    const settle = (s) => {
-      const moves = depth + 1;
-      if (rules.breath) {
-        const here = cellOf(s[0], s[8] === '' ? [] : s[8].split('.').map(Number), s[1]);
-        s[6] = (here === 'v' || here === 'L') ? level.breathMax
-          : Math.max(0, s[6] - 1);
-      }
-      if (rules.frost) s[7] = Math.min(h, Math.floor(moves / level.frostEvery));
-      if (rules.loose) {
-        let looseArr = s[8] === '' ? [] : s[8].split('.').map(Number);
-        let fell = true;
-        let guard = 0;
-        while (fell && guard++ < 64) {
-          fell = false;
-          looseArr.sort((a, b) => b - a);
-          for (let li = 0; li < looseArr.length; li++) {
-            const liPos = looseArr[li];
-            const lx = liPos % w, ly = Math.floor(liPos / w);
-            if (ly >= h - 1) continue;
-            const below = liPos + w;
-            if (s[1] === below) continue;
-            if (cellOf(s[0], looseArr, below) === '.') {
-              const bit = bitOf.get(liPos);
-              if (bit !== undefined) s[0] |= 2 ** bit;
-              looseArr[li] = below;
-              fell = true;
+  function settle(s){
+    if(rules.breath){
+      const here=cellOf(s.mask,s.loose,s.pos);
+      s.breath=(here==='v'||here==='L')?level.breathMax:Math.max(0,s.breath-1);
+    }
+    if(rules.loose){
+      let fell=true,guard=0;
+      while(fell&&guard++<64){
+        fell=false;
+        const order=s.loose.map((e,j)=>[e,j]).sort((a,b)=>b[0]-a[0]);
+        for(const [e,j] of order){
+          if(e<0||e%4!==0) continue; // only 'o' falls
+          const lp=Math.floor(e/4), ly=Math.floor(lp/w);
+          if(ly>=h-1) continue;
+          const below=lp+w;
+          if(s.pos===below) continue;
+          if(cellOf(s.mask,s.loose,below)==='.'){
+            const bit=bitOf[lp]; if(bit>=0) s.mask|=2**bit;
+            s.loose[j]=(below)*4+0; fell=true;
+            // if now resting on non-open (and not mole), settle as rubble
+            const b2=below+w;
+            if(Math.floor(below/w)<h-1 && s.pos!==b2 && cellOf(s.mask,s.loose,b2)!=='.'){
+              s.loose[j]=below*4+1;
             }
           }
         }
-        s[8] = looseArr.sort((a, b) => a - b).join('.');
       }
-      if (s[5] > level.spoiledAllowance) return null;
-      return s;
-    };
-    const push = (s, act) => {
-      const settled = settle(s);
-      if (!settled) return -1;
-      const key = keyOf(settled);
-      const prevBreath = seen.get(key);
-      // dominance key excludes breath: check via stored max
-      // frost row excluded: a shallower visit has a lower or
-      // equal frost row and dominates (frost only ever worsens)
-      const domKey = settled.slice(0, 6).join(',') + ',' + settled[8];
-      const domBreath = seen.get(domKey);
-      if (domBreath !== undefined && domBreath >= settled[6]) return -1;
-      seen.set(domKey, settled[6]);
-      states.push(settled); parents.push(head); acts.push(act); depths.push(depth + 1);
-      return states.length - 1;
-    };
-    // unload
-    if (pos === larderPos && cg + cs > 0) {
-      const nd = del + cg;
-      const idx = push([mask, pos, 0, 0, nd, dels + cs, breath, frostRow, looseCsv], 4);
-      if (nd >= level.quota && dels + cs <= level.spoiledAllowance) {
-        if (idx >= 0) return finish(idx);
-        states.push([mask, pos, 0, 0, nd, dels + cs, breath, frostRow, looseCsv]);
-        parents.push(head); acts.push(4); depths.push(depth + 1);
-        return finish(states.length - 1);
+      s.loose.sort((a,b)=>a-b);
+    }
+  }
+  const startLoose=loose0.map(i=>i*4+0).sort((a,b)=>a-b);
+  tryAdd(0,startPos,0,0,0,0,level.breathMax,startLoose,-1,-1,0);
+  while(heap.length){
+    const head=heapPop();
+    const mask=aMask[head],pos=aPos[head],cg=aCg[head],cs=aCs[head],
+      del=aDel[head],dels=aDels[head],breath=aBreath[head],depth=aDepth[head];
+    if(del>=level.quota){
+      const path=[];
+      for(let n=head;aParent[n]>=0;n=aParent[n]){
+        const a=aAct[n];
+        path.push(a===4?{type:'unload'}:{type:'move',dx:DIRS[a][0],dy:DIRS[a][1]});
       }
+      return { par: depth, path: path.reverse() };
     }
-    // wait only where it can help: vent/larder breath refill,
-    // or letting loose soil slump without stepping. Frost-only
-    // waiting never helps (the front only advances).
-    const hereCell = cellOf(mask, loose, pos);
-    if (rules.loose || (rules.breath && (hereCell === 'v' || hereCell === 'L'))) {
-      push([mask, pos, cg, cs, del, dels, breath, frostRow, looseCsv], 5);
+    const loose=[]; for(let j=0;j<nLoose;j++) loose.push(aLoose[head*nLoose+j]);
+    const frostRow=rules.frost?Math.min(h,Math.floor(depth/level.frostEvery)):0;
+    if(pos===larderPos&&cg+cs>0){
+      const s={mask,pos,breath,loose:loose.slice()}; settle(s);
+      tryAdd(s.mask,pos,0,0,del+cg,dels+cs,s.breath,s.loose,head,4,depth+1);
     }
-    for (let d = 0; d < 4; d++) {
-      const nx = px + DIRS[d][0], ny = py + DIRS[d][1];
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-      const ni = ny * w + nx;
-      const c = cellOf(mask, loose, ni);
-      if (c === '#') continue;
-      if (c === 's' || c === 'o' || c === 'W') {
-        if (c === 'W' && cg + cs >= POUCH_CAP) continue;
-        if (rules.breath && breath <= 0) continue;
-        let nmask = mask;
-        const bit = bitOf.get(ni);
-        if (bit !== undefined) nmask |= 2 ** bit;
-        let nloose = loose;
-        if (c === 'o') nloose = loose.filter((p) => p !== ni);
-        let ncg = cg, ncs = cs;
-        if (c === 'W') {
-          const frozen = rules.frost && frostRow > 0 && ny <= frostRow;
-          if (frozen) ncs++; else ncg++;
+    for(const [d,ni,nx,ny] of nbr[pos]){
+      const c=cellOf(mask,loose,ni);
+      if(c==='#') continue;
+      if(c==='s'||c==='o'||c==='W'||c==='r'||c==='R'){
+        if(c==='W'&&cg+cs>=POUCH_CAP) continue;
+        if(rules.breath&&breath<=0) continue;
+        let nmask=mask,npos=ni,nloose=loose,ncg=cg,ncs=cs;
+        if(c==='r'){
+          // first dig at rubble: mole stays, rubble cracks
+          npos=pos; nloose=loose.slice();
+          const j=nloose.findIndex(e=>e>=0&&Math.floor(e/4)===ni);
+          nloose[j]=ni*4+2; nloose.sort((a,b)=>a-b);
+        } else {
+          const bit=bitOf[ni]; if(bit>=0) nmask|=2**bit;
+          if((c==='o'||c==='R')&&nLoose){
+            nloose=loose.slice();
+            const j=nloose.findIndex(e=>e>=0&&Math.floor(e/4)===ni);
+            if(j>=0)nloose[j]=-1;
+            nloose.sort((a,b)=>a-b);
+          }
+          if(c==='W'){
+            const frozen=rules.frost&&frostRow>0&&ny<=frostRow;
+            if(frozen)ncs++;else ncg++;
+          }
         }
-        push([nmask, ni, ncg, ncs, del, dels, breath, frostRow,
-          rules.loose ? nloose.join('.') : ''], d);
+        const s={mask:nmask,pos:npos,breath,loose:nloose.slice()}; settle(s);
+        tryAdd(s.mask,npos,ncg,ncs,del,dels,s.breath,s.loose,head,d,depth+1);
       } else {
-        push([mask, ni, cg, cs, del, dels, breath, frostRow, looseCsv], d);
+        const s={mask,pos:ni,breath,loose:loose.slice()}; settle(s);
+        tryAdd(s.mask,ni,cg,cs,del,dels,s.breath,s.loose,head,d,depth+1);
       }
     }
   }
   return null;
 }
 
+
 export function solveLevel(level, opts = {}) {
   const rules = { ...level.rules, ...(opts.rules || {}) };
-  if (!rules.breath && !rules.loose && !rules.frost) return solveSealed(level);
   return solveBound(level, rules);
 }
 

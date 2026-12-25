@@ -1,11 +1,11 @@
-// The Winter Larder v0.3.0 — browser presentation.
+// The Winter Larder v0.4.0 — browser presentation.
 // Canvas 2D cross-section burrow: sky strip, grass, earth strata,
 // authored mole, seed-packet menu over the live burrow. The sim
 // lives in physics.js (pure, deterministic); this file owns
 // drawing, input, sound and the menu/HUD wiring.
 import {
   VERSION, LEVELS, POUCH_CAP, createRun, applyAction, rankFor, cellAt,
-} from './physics.js?v=0.3.0';
+} from './physics.js?v=0.4.0';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -380,6 +380,41 @@ function drawCell(x, y, px, py, cell, t) {
       }
     }
     if (c === 'W') drawWorm(px + cell / 2, py + cell / 2, cell, frosted, t, x * 3 + y * 7);
+  } else if (c === 'r' || c === 'R') {
+    // settled rubble: slumped sandy mound, two digs to clear;
+    // half-dug rubble shows the crack
+    const g = ctx.createLinearGradient(px, py, px, py + cell);
+    g.addColorStop(0, '#d9ba82');
+    g.addColorStop(1, '#b28c54');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(px + inset, py + cell - inset);
+    ctx.quadraticCurveTo(px + cell * 0.18, py + cell * 0.3, px + cell * 0.5, py + cell * 0.24);
+    ctx.quadraticCurveTo(px + cell * 0.82, py + cell * 0.3, px + cell - inset, py + cell - inset);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(61,44,28,.6)';
+    ctx.lineWidth = Math.max(1.4, cell * 0.028);
+    ctx.stroke();
+    for (let i = 0; i < 7; i++) {
+      ctx.fillStyle = `rgba(90,64,36,${0.35 + hash(x, y, 110 + i) * 0.3})`;
+      ctx.beginPath();
+      ctx.ellipse(px + cell * (0.22 + hash(x, y, 120 + i) * 0.56),
+        py + cell * (0.48 + hash(x, y, 130 + i) * 0.4),
+        cell * (0.04 + hash(x, y, 140 + i) * 0.045),
+        cell * (0.03 + hash(x, y, 150 + i) * 0.03),
+        hash(x, y, 160 + i) * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (c === 'R') {
+      ctx.strokeStyle = 'rgba(46,32,19,.85)';
+      ctx.lineWidth = Math.max(2, cell * 0.04);
+      ctx.beginPath();
+      ctx.moveTo(px + cell * 0.5, py + cell * 0.26);
+      ctx.lineTo(px + cell * 0.42, py + cell * 0.52);
+      ctx.lineTo(px + cell * 0.56, py + cell * 0.72);
+      ctx.lineTo(px + cell * 0.48, py + cell * 0.94);
+      ctx.stroke();
+    }
   } else {
     // open tunnel / vent / larder: warm hollow
     const g = ctx.createRadialGradient(
@@ -645,9 +680,13 @@ function toast(msg, good = false) {
   toastTimer = setTimeout(() => { el.className = ''; }, 2600);
 }
 
-function chipsHTML() {
-  return RULE_LABELS.map(([key, label, from]) => {
-    const live = run.rules[key];
+function chipsHTML(forMenu = false) {
+  return RULE_LABELS.map(([key, label, from], i) => {
+    // HUD chips show this burrow's live rules; menu chips show
+    // which rule packets the stocked burrows have opened
+    const live = forMenu
+      ? (unlockAll || progress.unlocked >= 7 + i)
+      : run.rules[key];
     return `<span class="chip${live ? ' live' : ''}">${live ? '✦' : '?'} ${label} · ${from}</span>`;
   }).join('');
 }
@@ -665,6 +704,19 @@ function refreshHUD() {
     `larder ${run.delivered} / ${level.quota}` +
     (run.deliveredSpoiled ? ` · ${run.deliveredSpoiled} frozen` : '');
   $('hud-chips').innerHTML = chipsHTML();
+  const breathEl = $('hud-breath');
+  if (run.rules.breath) {
+    breathEl.hidden = false;
+    breathEl.innerHTML = 'breath ' + Array.from({ length: level.breathMax }, (_, i) =>
+      `<span class="breath-pip${i < run.breath ? ' full' : ''}"></span>`).join('');
+    breathEl.classList.toggle('low', run.breath <= 2);
+  } else breathEl.hidden = true;
+  const frostEl = $('hud-frost');
+  if (run.rules.frost) {
+    frostEl.hidden = false;
+    const nextIn = level.frostEvery - (run.moves % level.frostEvery);
+    frostEl.textContent = `frost row ${run.frostRow} · next row in ${nextIn}`;
+  } else frostEl.hidden = true;
   $('hint').textContent = level.hint;
 }
 
@@ -693,7 +745,7 @@ function buildMenu() {
     }
     cards.appendChild(btn);
   }
-  $('menu-chips').innerHTML = chipsHTML();
+  $('menu-chips').innerHTML = chipsHTML(true);
   const stocked = Object.keys(progress.stamps).length;
   $('menu-foot').textContent = stocked
     ? `${stocked} burrow${stocked === 1 ? '' : 's'} stocked for winter. The frost is coming down the rows.`
@@ -743,6 +795,8 @@ function settleScreen() {
 
 function doAction(action) {
   if (screen !== 'play') return { ok: false, reason: 'not playing' };
+  const prevBreath = run.breath;
+  const prevFrost = run.frostRow;
   const res = applyAction(run, action);
   const b = boardRect();
   if (!res.ok) {
@@ -767,6 +821,15 @@ function doAction(action) {
       } else if (ev.worm === 'spoiled') {
         toast('Frozen solid — that worm is spoiled.');
       }
+    } else if (ev.type === 'dig-rubble') {
+      digAnim = 1;
+      shake = Math.max(shake, 0.3);
+      sfx.dig();
+      spawnParticles(
+        b.x + (ev.x + 0.5) * b.cell, b.y + (ev.y + 0.5) * b.cell,
+        12, ['#d9ba82', '#b28c54', '#8a683e'],
+      );
+      toast('Rubble cracks — one more dig to clear it.');
     } else {
       sfx.walk();
     }
@@ -781,7 +844,16 @@ function doAction(action) {
   if (ev.collapsed) {
     sfx.collapse();
     shake = Math.max(shake, 0.7);
-    toast('Loose soil slumped into the tunnel.');
+    toast('Loose soil slumped — settled rubble takes two digs.');
+  }
+  if (run.rules.frost && run.frostRow > prevFrost) {
+    toast(`Frost took row ${run.frostRow} — worms there freeze solid.`);
+  }
+  if (run.rules.breath && run.breath === 0 && prevBreath > 0) {
+    toast('Out of breath — no digging until you reach air.');
+  } else if (run.rules.breath && run.breath === run.level.breathMax &&
+             prevBreath < run.level.breathMax && cellAt(run, run.pos.x, run.pos.y) === 'v') {
+    toast('Sweet air — breath full.', true);
   }
   refreshHUD();
   if (run.status === 'won') {
@@ -942,6 +1014,8 @@ window.__larder = {
     rank: rankFor(run),
     pos: { ...run.pos },
     rules: { ...run.rules },
+    breath: run.breath,
+    frostRow: run.frostRow,
   }),
   start: (n) => startLevel(n - 1),
   act: (action) => doAction(action),

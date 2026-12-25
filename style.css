@@ -1,4 +1,4 @@
-/* The Winter Larder v0.1.0 — seed-packet & burrow-board UI kit.
+/* The Winter Larder v0.4.0 — seed-packet & burrow-board UI kit.
    Cream packet paper, moss ink, rust scarf red, umber earth.
    Custom-authored for this game; no stock panels or buttons. */
 :root {
@@ -43,6 +43,17 @@ html, body {
 .pouch.full { background: #e8a7b8; }
 .pouch.spoiled { background: #b9c8d4; }
 #hud-larder { font-weight: bold; color: var(--rust-deep); }
+#hud-breath { display: inline-flex; align-items: center; gap: 3px; font-style: italic; color: var(--moss-deep); }
+#hud-breath[hidden], #hud-frost[hidden] { display: none; }
+.breath-pip {
+  width: 11px; height: 11px; border-radius: 50% 50% 50% 4px;
+  border: 1.5px solid var(--moss-deep); background: rgba(90, 110, 60, .15);
+  transform: rotate(-45deg); display: inline-block;
+}
+.breath-pip.full { background: #a8c8d8; }
+#hud-breath.low { color: var(--rust-deep); font-weight: bold; }
+#hud-breath.low .breath-pip.full { background: #d88a6a; }
+#hud-frost { font-style: italic; color: #4a6a7d; white-space: nowrap; }
 #hud-chips, #menu-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .chip {
   font-size: 12px; letter-spacing: .08em; text-transform: uppercase;

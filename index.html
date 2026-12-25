@@ -6,7 +6,7 @@
 <title>The Winter Larder — a mole-burrow digging puzzle</title>
 <meta name="description" content="Dig through the soil plugs, pouch each worm, and haul the winter quota home to the larder chamber before the first snow seals the burrow.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -17,6 +17,8 @@
     <span id="hud-moves">0 moves · par 23 · snow at 29</span>
     <span id="hud-pouches" aria-label="cheek pouches"></span>
     <span id="hud-larder">larder 0 / 3</span>
+    <span id="hud-breath" hidden></span>
+    <span id="hud-frost" hidden></span>
   </div>
   <div id="hud-chips"></div>
   <div id="hud-buttons">
@@ -73,6 +75,6 @@
 
 <footer id="controls-bar" hidden>WASD / arrows dig &amp; walk · click a neighbouring cell · Enter stores at the larder · . waits · R digs anew · P pause · M mute</footer>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>

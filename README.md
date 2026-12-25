@@ -29,7 +29,7 @@ costs a move against the first-snow budget.
 Stock the quota before the snow. Rank S/A/B is graded against
 solver par, and the paw-stamp goes on the seed packet.
 
-## Burrows (v0.3.0)
+## Burrows (v0.4.0)
 
 | Burrow | Name | Quota | Par | Snow |
 | --- | --- | --- | --- | --- |
@@ -39,12 +39,12 @@ solver par, and the paw-stamp goes on the seed packet.
 | IV | The Deep Pockets | 6 | 52 | 58 |
 | V | The Cold Pantry | 7 | 63 | 69 |
 | VI | The Long Store | 8 | 73 | 79 |
-| VII | The Air Shafts | 7 | 69 | 75 |
-| VIII | The Loose Earth | 8 | 73 | 79 |
-| IX | The Frost Line | 8 | 73 | 79 |
-| X | The Far Larder | 8 | 73 | 79 |
-| XI | The Ninth Worm | 8 | 73 | 79 |
-| XII | The First Snow | 8 | 73 | 79 |
+| VII | The Air Shafts | 7 | 73 | 79 |
+| VIII | The Loose Earth | 8 | 75 | 81 |
+| IX | The Frost Line | 8 | 77 | 83 |
+| X | The Far Larder | 8 | 80 | 86 |
+| XI | The Ninth Worm | 8 | 82 | 88 |
+| XII | The First Snow | 8 | 85 | 91 |
 
 All twelve burrows are dug. Burrow I
 teaches dig, pouch and store; II forces a return haul; III
@@ -52,30 +52,32 @@ offers seven worms for a quota of five and asks you to choose
 your route. IV hides worms behind double plugs and wants every
 one of its six; V wants seven of eight across three hauls; VI
 wants all eight while the grass silvers at the edges — the
-light cools burrow by burrow toward first snow. VII rests
-beside the air vents, VIII under pale loose earth, IX below
-the frost line — each foreshadows the sealed rule that opens
-there next. X mirrors the burrow so the larder sits far from
-habit, XI offers nine worms for a quota of eight, and XII
-hides its worms behind triple plugs at the door of winter.
+light cools burrow by burrow toward first snow.
 
 ![Burrow XII, the first snow](docs/screenshots/burrow12-1280x720.png)
 
-Three depth rules are seeded in the soil, sealed for now:
-**breath** (digging underground drains it; air vents and the
-larder refill it), **loose soil** (pale sandy plugs fall into
-open tunnel beneath them, sealing old routes) and the **frost
-front** (frost takes a row at a time down from the grass, and a
-worm dug from a frosted row is frozen solid). They bind one at
-a time in later burrows — the solver ablation in `tests/bot.js`
-already proves binding a rule never eases par.
+From VII the three depth rules unseal, one teaching burrow
+at a time. **Breath** (VII): every step underground drains it,
+root vents and the larder refill it, and at no breath digging
+is refused by name. **Loose soil** (VIII): pale sandy plugs
+slump into the corridor mouths and settle as rubble — two
+digs to clear, so choose which mouths to open first. **The
+frost front** (IX): frost takes a row at a time down from the
+grass, and a worm dug from a frosted row is frozen solid.
+X mirrors the burrow so the larder sits far from habit, XI
+offers nine worms for a quota of eight, and XII hides its
+worms behind triple plugs at the door of winter — all three
+rules live together, and they interact: vent detours burn
+frost-clock moves, rubble digs drain breath. Sealing every
+rule again is strictly easier on VII–XII; the solver ablation
+in `tests/bot.js` proves the bite on each.
 
 ## Tech
 
 Static files, no build step. Vanilla Canvas 2D. The sim
 (`physics.js`) is pure and deterministic — no DOM, no
 randomness — and every burrow's par is certified by the exact
-BFS solver in `tests/bot.js`, where random and one-strategy
+A* solver in `tests/bot.js`, where random and one-strategy
 bots fail everywhere.
 
 ## Development
