@@ -1,5 +1,27 @@
 # The Winter Larder — devlog
 
+## v0.4.0 — the rules unseal (M4)
+
+Breath, loose soil and the frost front go live: VII The Air
+Shafts teaches breath alone (par 73 against sealed 69 — vent
+to vent or digging is refused), VIII The Loose Earth teaches
+loose soil alone (75 against 73), IX The Frost Line teaches
+frost alone (77 against 73 — shallow worms first), then X The
+Far Larder (80), XI The Ninth Worm (82) and XII The First
+Snow (85) combine all three, where the systems interact:
+vent detours burn frost-clock moves and rubble digs drain
+breath, so the combined bite exceeds any single rule's.
+Loose soil gained its teeth in the process: a fallen plug
+settles as rubble that takes two digs to clear, because a
+dig-step costs the same as a walk-step and a merely-fallen
+plug could never raise par. The solver grew into a packed
+A* (haul-trip heuristic, breath/loose Pareto dominance) after
+the bound BFS ran out of memory on the frost and combined
+burrows; it certifies every par and the ablation bite on
+VII–XII, and random and one-strategy bots still fail
+everywhere. Breath pips and the frost-row readout join the
+burrow-board HUD; rule chips go live burrow by burrow.
+
 ## v0.3.0 — twelve burrows (M3)
 
 The full burrow is dug: VII The Air Shafts (quota 7, a rest
