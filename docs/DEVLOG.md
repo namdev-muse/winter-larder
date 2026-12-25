@@ -1,5 +1,18 @@
 # The Winter Larder — devlog
 
+## v0.2.0 — the deep pockets (M2)
+
+Burrows IV–VI join the seed packets: The Deep Pockets (quota
+6, every worm counts, double plugs), The Cold Pantry (7 of 8
+across three hauls) and The Long Store (all 8, par 73). Pars
+52/63/73 are BFS-certified — the solver grew a compact state
+key and parent pointers to certify the bigger cross-sections —
+and random and one-strategy bots still fail everywhere. The
+light cools burrow by burrow: the sun sinks, the leaf-fall
+thins, and by Burrow VI frost silvers the grass tips. Frost
+bound on Burrow IV already bites (par 56 against sealed 52);
+the depth rules stay sealed until their teaching burrows.
+
 ## v0.1.0 — first digging (M1)
 
 The burrow opens. Three burrows under late-autumn grass: dig
