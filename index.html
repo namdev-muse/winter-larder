@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Winter Larder — a mole-burrow digging puzzle</title>
+<meta name="description" content="Dig through the soil plugs, pouch each worm, and haul the winter quota home to the larder chamber before the first snow seals the burrow.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<header id="hud" hidden>
+  <div id="hud-title">Burrow I — The First Digging</div>
+  <div id="hud-stats">
+    <span id="hud-moves">0 moves · par 23 · snow at 29</span>
+    <span id="hud-pouches" aria-label="cheek pouches"></span>
+    <span id="hud-larder">larder 0 / 3</span>
+  </div>
+  <div id="hud-chips"></div>
+  <div id="hud-buttons">
+    <button id="btn-restart" title="Restart the burrow (R)">Dig anew</button>
+    <button id="btn-mute" title="Mute (M)">Sound ♪</button>
+    <button id="btn-pause" title="Pause (P)">Pause</button>
+    <button id="btn-menu">Seed packets</button>
+  </div>
+</header>
+
+<div id="hint" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<section id="menu">
+  <div id="menu-board">
+    <p class="menu-kicker">❧ &nbsp;BEFORE THE FIRST SNOW&nbsp; ❧</p>
+    <h1>The Winter <span>Larder</span></h1>
+    <p class="menu-blurb">The mole's winter store is empty and the grass is
+      already silvering. Dig through the soil plugs, pouch each worm in
+      your cheeks, and haul the quota home to the larder chamber —
+      every plug you open stays open, so choose your route.</p>
+    <button id="btn-start">Take up the claws</button>
+    <div id="menu-cards"></div>
+    <div id="menu-chips"></div>
+    <p id="menu-foot">No burrow stocked yet. The worms are sleeping in the plugs.</p>
+    <div id="menu-settings">
+      <label><input type="checkbox" id="set-shake"> Reduce shake</label>
+      <label><input type="checkbox" id="set-flash"> Reduce flashing</label>
+      <label>Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
+    </div>
+  </div>
+</section>
+
+<section id="settled" hidden>
+  <div id="settled-card">
+    <div id="settled-seal">S</div>
+    <h2 id="settled-title">Larder stocked</h2>
+    <p id="settled-line"></p>
+    <div id="settled-buttons">
+      <button id="btn-next">Next burrow</button>
+      <button id="btn-replay">Dig it again</button>
+      <button id="btn-settled-menu">Seed packets</button>
+    </div>
+  </div>
+</section>
+
+<section id="paused" hidden>
+  <div id="paused-card">
+    <h2>The burrow holds its breath</h2>
+    <p>Paused — the worms sleep on.</p>
+    <button id="btn-resume">Back to digging</button>
+  </div>
+</section>
+
+<footer id="controls-bar" hidden>WASD / arrows dig &amp; walk · click a neighbouring cell · Enter stores at the larder · . waits · R digs anew · P pause · M mute</footer>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
