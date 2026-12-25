@@ -1,11 +1,11 @@
-// The Winter Larder v0.4.0 — browser presentation.
+// The Winter Larder v0.5.0 — browser presentation.
 // Canvas 2D cross-section burrow: sky strip, grass, earth strata,
 // authored mole, seed-packet menu over the live burrow. The sim
 // lives in physics.js (pure, deterministic); this file owns
 // drawing, input, sound and the menu/HUD wiring.
 import {
   VERSION, LEVELS, POUCH_CAP, createRun, applyAction, rankFor, cellAt,
-} from './physics.js?v=0.4.0';
+} from './physics.js?v=0.5.0';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -43,6 +43,7 @@ let digAnim = 0; // 0..1 lunge timer
 let shake = 0;
 let hoverCell = null;
 const particles = [];
+const floaters = []; // rising legibility text (+worm, stored, frost)
 const leaves = Array.from({ length: 26 }, (_, i) => ({
   x: (i * 0.618) % 1, y: (i * 0.37) % 0.3, s: 0.5 + (i % 5) * 0.16,
   ph: i * 1.7, hue: ['#c97b3a', '#b04a2a', '#d9a441', '#8c5a2a'][i % 4],
@@ -126,13 +127,25 @@ resize();
 
 // Board rect: sky strip + grass above, burrow cross-section below.
 function boardRect() {
-  const top = Math.max(192, H * 0.265); // clear of the HUD board
-  const availW = W * 0.94;
-  const availH = H - top - 96;
+  // M5: the burrow is the hero — side burrow-board on desktop,
+  // board fills the rest; menu preview sits right of the packets.
+  if (W <= 900 || H > W * 1.25) {
+    const top = screen === 'menu' ? H * 0.52 : Math.max(210, H * 0.3);
+    const availW = W * 0.94;
+    const availH = H - top - 30;
+    const cell = Math.min(availW / run.w, availH / run.h);
+    const bw = cell * run.w, bh = cell * run.h;
+    return { x: (W - bw) / 2, y: top + (availH - bh) / 2, cell, bw, bh };
+  }
+  const left = screen === 'menu' ? Math.min(712, W * 0.555) : 324;
+  const top = Math.max(96, Math.min(140, H * 0.15)) + 14;
+  const availW = W - left - 30;
+  const availH = H - top - 46;
   const cell = Math.min(availW / run.w, availH / run.h);
   const bw = cell * run.w, bh = cell * run.h;
-  return { x: (W - bw) / 2, y: top + (availH - bh) / 2, cell, bw, bh };
+  return { x: left + (availW - bw) / 2, y: top + (availH - bh) / 2, cell, bw, bh };
 }
+const skyHeight = () => Math.max(84, Math.min(132, H * 0.15));
 
 // ---------- drawing ----------
 function rr(x, y, w, h, r) {
@@ -157,7 +170,7 @@ function mixHex(a, b, t) {
 
 function drawSky(t) {
   const ch = chill();
-  const skyH = Math.max(118, H * 0.2);
+  const skyH = skyHeight();
   const g = ctx.createLinearGradient(0, 0, 0, skyH);
   g.addColorStop(0, mixHex('#a8c4d4', '#7e97b4', ch));
   g.addColorStop(0.6, mixHex('#d9dfc4', '#c3cbc0', ch));
@@ -233,6 +246,15 @@ function drawSky(t) {
       ctx.stroke();
     }
   }
+  if (ch > 0.35) {
+    // snow settling on the grass — winter shown, not told
+    ctx.fillStyle = `rgba(238,245,248,${(ch - 0.35) * 1.15})`;
+    ctx.beginPath();
+    ctx.moveTo(0, skyH - 8);
+    for (let x = 0; x <= W; x += 34) ctx.lineTo(x, skyH - 10 - hash(x, 21, 1) * 7 * ch);
+    ctx.lineTo(W, skyH + 4); ctx.lineTo(0, skyH + 4);
+    ctx.closePath(); ctx.fill();
+  }
   // molehills
   for (const fx of [0.18, 0.48, 0.74]) {
     const mx = W * fx;
@@ -240,6 +262,17 @@ function drawSky(t) {
     ctx.beginPath(); ctx.ellipse(mx, skyH + 4, 44, 15, 0, Math.PI, 0); ctx.fill();
     ctx.fillStyle = '#7d5a38';
     ctx.beginPath(); ctx.ellipse(mx - 8, skyH, 26, 10, 0, Math.PI, 0); ctx.fill();
+  }
+  if (ch > 0.5 && !settings.flash) {
+    // first snowflakes drifting over the late burrows
+    ctx.fillStyle = `rgba(245,250,252,${0.35 + ch * 0.5})`;
+    for (let i = 0; i < Math.round(46 * ch); i++) {
+      const fx = ((hash(i, 31, 1) + t * 0.012 * (0.5 + hash(i, 32, 1))) % 1) * W;
+      const fy = ((hash(i, 33, 1) + t * 0.045 * (0.6 + hash(i, 34, 1))) % 1) * H * 0.55;
+      ctx.beginPath();
+      ctx.arc(fx + Math.sin(t * 1.3 + i) * 9, fy, 1.6 + hash(i, 35, 1) * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   // falling leaves — the fall thins as the season turns
   for (const leaf of leaves.slice(0, Math.round(leaves.length * (1 - ch * 0.8)))) {
@@ -254,9 +287,9 @@ function drawSky(t) {
   }
 }
 
-const STRATA = ['#7a5a36', '#6e4f2e', '#634628', '#573d22', '#4c351e', '#42301c', '#382818', '#302214'];
+const STRATA = ['#96754a', '#8a683e', '#7d5c34', '#70502c', '#634628', '#573d22', '#4c351e', '#42301c'];
 function drawEarth(t) {
-  const top = Math.max(118, H * 0.2) + 8;
+  const top = skyHeight() + 8;
   const g = ctx.createLinearGradient(0, top, 0, H);
   g.addColorStop(0, '#7a5a36');
   g.addColorStop(0.5, '#573d22');
@@ -281,6 +314,35 @@ function drawEarth(t) {
     ctx.beginPath();
     ctx.ellipse(px, py, 2 + hash(i, 6, 7) * 5, 1.6 + hash(i, 7, 7) * 3.4, hash(i, 8, 7) * 3, 0, Math.PI * 2);
     ctx.fill();
+  }
+  // buried story: old tunnel arcs, big stones, forgotten acorns
+  ctx.strokeStyle = 'rgba(24,15,7,.26)';
+  ctx.lineWidth = 9; ctx.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const ax = hash(i, 41, 1) * W, ay = top + 70 + hash(i, 42, 1) * (H - top - 140);
+    ctx.beginPath();
+    ctx.arc(ax, ay, 44 + hash(i, 43, 1) * 52, Math.PI * 0.08, Math.PI * 0.92);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 11; i++) {
+    const sx2 = hash(i, 51, 1) * W, sy2 = top + 40 + hash(i, 52, 1) * (H - top - 80);
+    const sr = 13 + hash(i, 53, 1) * 22;
+    const sg2 = ctx.createLinearGradient(sx2, sy2 - sr, sx2, sy2 + sr);
+    sg2.addColorStop(0, 'rgba(168,152,128,.5)');
+    sg2.addColorStop(1, 'rgba(96,82,64,.5)');
+    ctx.fillStyle = sg2;
+    ctx.beginPath();
+    ctx.ellipse(sx2, sy2, sr, sr * 0.72, hash(i, 54, 1), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let i = 0; i < 9; i++) {
+    const ax = hash(i, 61, 1) * W, ay = top + 50 + hash(i, 62, 1) * (H - top - 100);
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(hash(i, 63, 1) * 2 - 1);
+    ctx.fillStyle = 'rgba(176,122,62,.55)';
+    ctx.beginPath(); ctx.ellipse(0, 3, 7, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(90,62,34,.65)';
+    ctx.beginPath(); ctx.ellipse(0, -4, 8, 4.6, 0, Math.PI, 0); ctx.fill();
+    ctx.restore();
   }
   ctx.strokeStyle = 'rgba(214,188,140,.28)';
   ctx.lineWidth = 1.6;
@@ -332,11 +394,15 @@ function drawCell(x, y, px, py, cell, t) {
     ctx.fillStyle = STRATA[Math.min(STRATA.length - 1, y + 1)];
     rr(px + inset * 0.4, py + inset * 0.4, cell - inset * 0.8, cell - inset * 0.8, cell * 0.1);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,235,200,.07)';
+    ctx.strokeStyle = 'rgba(46,32,19,.5)';
+    ctx.lineWidth = Math.max(1.2, cell * 0.022);
+    rr(px + inset * 0.4, py + inset * 0.4, cell - inset * 0.8, cell - inset * 0.8, cell * 0.1);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,235,200,.13)';
     rr(px + inset * 0.4, py + inset * 0.4, cell - inset * 0.8, cell * 0.3, cell * 0.1);
     ctx.fill();
-    for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = `rgba(216,190,150,${0.14 + hash(x, y, i) * 0.18})`;
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = `rgba(226,204,164,${0.2 + hash(x, y, i) * 0.24})`;
       ctx.beginPath();
       ctx.ellipse(
         px + cell * (0.2 + hash(x, y, 10 + i) * 0.6),
@@ -421,11 +487,19 @@ function drawCell(x, y, px, py, cell, t) {
       px + cell / 2, py + cell / 2, cell * 0.1,
       px + cell / 2, py + cell / 2, cell * 0.72,
     );
-    g.addColorStop(0, '#4a3420');
-    g.addColorStop(1, '#2c1e10');
+    g.addColorStop(0, '#33200f');
+    g.addColorStop(0.65, '#221407');
+    g.addColorStop(1, '#170d04');
     ctx.fillStyle = g;
     rr(px + inset, py + inset, cell - inset * 2, cell - inset * 2, cell * 0.2);
     ctx.fill();
+    // warm rim where the tunnel mouth catches the light
+    ctx.strokeStyle = 'rgba(232,196,138,.4)';
+    ctx.lineWidth = Math.max(1.6, cell * 0.03);
+    ctx.beginPath();
+    ctx.moveTo(px + cell * 0.16, py + inset * 1.5);
+    ctx.quadraticCurveTo(px + cell * 0.5, py + cell * 0.02, px + cell * 0.84, py + inset * 1.5);
+    ctx.stroke();
     // tunnel floor
     ctx.fillStyle = 'rgba(190,150,100,.35)';
     ctx.beginPath();
@@ -477,20 +551,41 @@ function drawCell(x, y, px, py, cell, t) {
           cell * 0.52, i >= run.delivered, t, i * 5 + 1,
         );
       }
-      // hanging sign
-      ctx.fillStyle = '#f3e6c8';
-      rr(px + cell * 0.14, py + cell * 0.08, cell * 0.72, cell * 0.17, cell * 0.04);
-      ctx.fill();
-      ctx.fillStyle = '#8c3720';
-      ctx.font = `bold ${Math.max(8, cell * 0.1)}px Georgia, serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('LARDER', px + cell / 2, py + cell * 0.17);
+      // hanging lantern
+      ctx.strokeStyle = 'rgba(61,44,28,.9)';
+      ctx.lineWidth = Math.max(1.6, cell * 0.028);
+      ctx.beginPath();
+      ctx.moveTo(px + cell * 0.82, py + cell * 0.06);
+      ctx.lineTo(px + cell * 0.82, py + cell * 0.24);
+      ctx.stroke();
+      ctx.fillStyle = '#ffd98c';
+      ctx.beginPath(); ctx.arc(px + cell * 0.82, py + cell * 0.33, cell * 0.085, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#8c5a2a';
+      ctx.stroke();
+      // lantern glow — the warm heart of the burrow
+      const lg = ctx.createRadialGradient(px + cell / 2, py + cell * 0.42, 2, px + cell / 2, py + cell * 0.42, cell * 0.85);
+      lg.addColorStop(0, 'rgba(255,205,120,.5)');
+      lg.addColorStop(1, 'rgba(255,205,120,0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(px - cell * 0.4, py - cell * 0.4, cell * 1.8, cell * 1.8);
     }
   }
   if (frosted) {
-    ctx.fillStyle = 'rgba(205,228,240,.34)';
+    ctx.fillStyle = 'rgba(196,226,242,.42)';
     rr(px + inset * 0.4, py + inset * 0.4, cell - inset * 0.8, cell - inset * 0.8, cell * 0.1);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(240,250,255,.75)';
+    ctx.lineWidth = Math.max(1.2, cell * 0.02);
+    for (let i = 0; i < 3; i++) {
+      const cxp = px + cell * (0.22 + hash(x, y, 200 + i) * 0.56);
+      const cyp = py + cell * (0.2 + hash(x, y, 210 + i) * 0.5);
+      const r = cell * (0.05 + hash(x, y, 220 + i) * 0.04);
+      ctx.beginPath();
+      ctx.moveTo(cxp - r, cyp); ctx.lineTo(cxp + r, cyp);
+      ctx.moveTo(cxp, cyp - r); ctx.lineTo(cxp, cyp + r);
+      ctx.moveTo(cxp - r * 0.7, cyp - r * 0.7); ctx.lineTo(cxp + r * 0.7, cyp + r * 0.7);
+      ctx.stroke();
+    }
   }
 }
 
@@ -498,6 +593,10 @@ function drawMole(cx, cy, cell, t) {
   const s = cell;
   const bob = Math.sin(t * 3.2) * s * 0.02;
   const lunge = digAnim > 0 ? Math.sin(digAnim * Math.PI) * s * 0.16 : 0;
+  ctx.fillStyle = 'rgba(12,7,2,.45)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + s * 0.4, s * 0.42, s * 0.1, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.save();
   ctx.translate(cx + facing * lunge, cy + bob);
   ctx.scale(facing, 1);
@@ -510,17 +609,26 @@ function drawMole(cx, cy, cell, t) {
   ctx.stroke();
   // body
   const bg = ctx.createLinearGradient(0, -s * 0.42, 0, s * 0.42);
-  bg.addColorStop(0, '#6e5747');
-  bg.addColorStop(0.55, '#59453a');
-  bg.addColorStop(1, '#46362c');
+  bg.addColorStop(0, '#9c7f66');
+  bg.addColorStop(0.55, '#82644c');
+  bg.addColorStop(1, '#66503c');
   ctx.fillStyle = bg;
   ctx.beginPath();
   ctx.ellipse(0, 0, s * 0.4, s * 0.34, -0.12, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = 'rgba(26,17,9,.85)';
+  ctx.lineWidth = Math.max(2, s * 0.035);
+  ctx.stroke();
+  // fur sheen along the back
+  ctx.strokeStyle = 'rgba(232,214,182,.35)';
+  ctx.lineWidth = Math.max(1.6, s * 0.03);
+  ctx.beginPath();
+  ctx.ellipse(0, -s * 0.03, s * 0.36, s * 0.3, -0.12, Math.PI * 1.05, Math.PI * 1.62);
+  ctx.stroke();
   // cream belly
   ctx.fillStyle = '#e9dcc2';
   ctx.beginPath();
-  ctx.ellipse(s * 0.06, s * 0.16, s * 0.26, s * 0.19, -0.1, 0, Math.PI * 2);
+  ctx.ellipse(s * 0.02, s * 0.2, s * 0.22, s * 0.15, -0.1, 0, Math.PI * 2);
   ctx.fill();
   // cheek pouches bulge with the load
   const load = run.carried.length;
@@ -533,12 +641,18 @@ function drawMole(cx, cy, cell, t) {
     }
   }
   // snout
-  ctx.fillStyle = '#7d6656';
+  ctx.fillStyle = '#93765e';
   ctx.beginPath();
-  ctx.ellipse(s * 0.38, -s * 0.02, s * 0.17, s * 0.13, 0.15, 0, Math.PI * 2);
+  ctx.ellipse(s * 0.4, -s * 0.04, s * 0.2, s * 0.16, 0.15, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#e58aa5';
-  ctx.beginPath(); ctx.arc(s * 0.53, -s * 0.05, s * 0.055, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(26,17,9,.7)';
+  ctx.lineWidth = Math.max(1.6, s * 0.028);
+  ctx.stroke();
+  ctx.fillStyle = '#ef9fb6';
+  ctx.beginPath(); ctx.arc(s * 0.58, -s * 0.08, s * 0.07, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(140,70,90,.8)';
+  ctx.lineWidth = Math.max(1.2, s * 0.02);
+  ctx.stroke();
   ctx.strokeStyle = 'rgba(61,44,28,.6)';
   ctx.lineWidth = Math.max(1, s * 0.014);
   for (let i = -1; i <= 1; i++) {
@@ -549,9 +663,9 @@ function drawMole(cx, cy, cell, t) {
   }
   // eye (tiny, mole-true) + ear
   ctx.fillStyle = '#241a12';
-  ctx.beginPath(); ctx.arc(s * 0.26, -s * 0.17, s * 0.032, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * 0.3, -s * 0.19, s * 0.042, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fff8ea';
-  ctx.beginPath(); ctx.arc(s * 0.272, -s * 0.182, s * 0.011, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * 0.316, -s * 0.206, s * 0.015, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#59453a';
   ctx.beginPath(); ctx.arc(s * 0.02, -s * 0.3, s * 0.07, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#c98a9a';
@@ -607,6 +721,10 @@ function spawnParticles(cx, cy, n, colors, spread = 130) {
   }
 }
 
+function floater(cx, cy, text, color = '#fbf3dd') {
+  floaters.push({ x: cx, y: cy, text, color, age: 0, life: 1.15 });
+}
+
 function draw(t) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (shake > 0.01 && !settings.shake) {
@@ -637,11 +755,59 @@ function draw(t) {
     rr(b.x + x * b.cell + 3, b.y + y * b.cell + 3, b.cell - 6, b.cell - 6, b.cell * 0.14);
     ctx.stroke();
   }
+  // larder sign: a wide hanging board, readable at play size
+  {
+    const lx = b.x + (run.larder.x + 0.5) * b.cell;
+    const ly = b.y + run.larder.y * b.cell;
+    const sw = b.cell * 1.72, sh = b.cell * 0.34;
+    ctx.strokeStyle = 'rgba(61,44,28,.9)';
+    ctx.lineWidth = Math.max(1.6, b.cell * 0.03);
+    ctx.beginPath();
+    ctx.moveTo(lx - sw * 0.36, ly - b.cell * 0.06); ctx.lineTo(lx - sw * 0.36, ly + sh * 0.12);
+    ctx.moveTo(lx + sw * 0.36, ly - b.cell * 0.06); ctx.lineTo(lx + sw * 0.36, ly + sh * 0.12);
+    ctx.stroke();
+    const sg = ctx.createLinearGradient(0, ly, 0, ly + sh);
+    sg.addColorStop(0, '#fbf3dd'); sg.addColorStop(1, '#e7d3a8');
+    ctx.fillStyle = sg;
+    rr(lx - sw / 2, ly + sh * 0.08, sw, sh, b.cell * 0.07);
+    ctx.fill();
+    ctx.strokeStyle = '#8c3720';
+    ctx.lineWidth = Math.max(2, b.cell * 0.035);
+    rr(lx - sw / 2, ly + sh * 0.08, sw, sh, b.cell * 0.07);
+    ctx.stroke();
+    ctx.fillStyle = '#8c3720';
+    ctx.font = `bold ${Math.max(11, b.cell * 0.21)}px Georgia, serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('✦ LARDER ✦', lx, ly + sh * 0.6);
+  }
+  // frost frontier: the icy line the winter has reached
+  if (run.rules.frost && run.frostRow > 0) {
+    const fy = b.y + (run.frostRow + 1) * b.cell;
+    ctx.strokeStyle = 'rgba(220,242,252,.95)';
+    ctx.lineWidth = Math.max(2.5, b.cell * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(b.x - b.cell * 0.1, fy);
+    for (let x = 0; x <= run.w; x++) {
+      ctx.lineTo(b.x + x * b.cell, fy + Math.sin(x * 1.7 + t * 0.8) * b.cell * 0.03);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#dff2fa';
+    ctx.font = `bold italic ${Math.max(11, b.cell * 0.2)}px Georgia, serif`;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText('❄ frost line', b.x + b.bw + b.cell * 0.08, fy - 3);
+  }
   // mole (animated position eases toward the sim cell)
   if (!molePx) molePx = { x: run.pos.x, y: run.pos.y };
   molePx.x += (run.pos.x - molePx.x) * 0.22;
   molePx.y += (run.pos.y - molePx.y) * 0.22;
-  drawMole(b.x + (molePx.x + 0.5) * b.cell, b.y + (molePx.y + 0.54) * b.cell, b.cell, t);
+  const moleCx = b.x + (molePx.x + 0.5) * b.cell;
+  const moleCy = b.y + (molePx.y + 0.54) * b.cell;
+  const mg = ctx.createRadialGradient(moleCx, moleCy, 2, moleCx, moleCy, b.cell * 1.5);
+  mg.addColorStop(0, 'rgba(255,222,160,.34)');
+  mg.addColorStop(1, 'rgba(255,222,160,0)');
+  ctx.fillStyle = mg;
+  ctx.fillRect(moleCx - b.cell * 1.5, moleCy - b.cell * 1.5, b.cell * 3, b.cell * 3);
+  drawMole(moleCx, moleCy, b.cell * 1.24, t);
   // particles
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
@@ -651,6 +817,21 @@ function draw(t) {
     ctx.globalAlpha = 1 - p.age / p.life;
     ctx.fillStyle = p.color;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i];
+    f.age += 1 / 60;
+    if (f.age >= f.life) { floaters.splice(i, 1); continue; }
+    const k = f.age / f.life;
+    ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+    ctx.font = `bold ${Math.max(15, b.cell * 0.34)}px Georgia, serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(38,24,10,.85)';
+    const fy = f.y - k * b.cell * 0.85;
+    ctx.strokeText(f.text, f.x, fy);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, fy);
     ctx.globalAlpha = 1;
   }
   // vignette
@@ -677,7 +858,7 @@ function toast(msg, good = false) {
   el.textContent = msg;
   el.className = 'show' + (good ? ' good' : '');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.className = ''; }, 2600);
+  toastTimer = setTimeout(() => { el.className = ''; }, good ? 1500 : 2800);
 }
 
 function chipsHTML(forMenu = false) {
@@ -694,8 +875,8 @@ function chipsHTML(forMenu = false) {
 function refreshHUD() {
   const level = LEVELS[levelIndex];
   $('hud-title').textContent = `Burrow ${ROMAN[levelIndex]} — ${level.name}`;
-  $('hud-moves').textContent =
-    `${run.moves} moves · par ${level.par} · snow at ${level.budget}`;
+  $('hud-moves').innerHTML =
+    `${run.moves} moves · par ${level.par}<br><span class="hud-snow">❄ snow at ${level.budget}</span>`;
   $('hud-pouches').innerHTML = Array.from({ length: POUCH_CAP }, (_, i) => {
     const c = run.carried[i];
     return `<span class="pouch${c ? ' full' + (c === 'spoiled' ? ' spoiled' : '') : ''}">${c ? '🪱' : ''}</span>`;
@@ -703,11 +884,13 @@ function refreshHUD() {
   $('hud-larder').textContent =
     `larder ${run.delivered} / ${level.quota}` +
     (run.deliveredSpoiled ? ` · ${run.deliveredSpoiled} frozen` : '');
+  $('hud-larder-pips').innerHTML = Array.from({ length: level.quota }, (_, i) =>
+    `<span class="larder-pip${i < run.delivered ? ' full' : i < run.delivered + run.deliveredSpoiled ? ' spoiled' : ''}"></span>`).join('');
   $('hud-chips').innerHTML = chipsHTML();
   const breathEl = $('hud-breath');
   if (run.rules.breath) {
     breathEl.hidden = false;
-    breathEl.innerHTML = 'breath ' + Array.from({ length: level.breathMax }, (_, i) =>
+    breathEl.innerHTML = `breath ${run.breath}/${level.breathMax} ` + Array.from({ length: level.breathMax }, (_, i) =>
       `<span class="breath-pip${i < run.breath ? ' full' : ''}"></span>`).join('');
     breathEl.classList.toggle('low', run.breath <= 2);
   } else breathEl.hidden = true;
@@ -770,6 +953,7 @@ function startLevel(i) {
   molePx = { x: run.pos.x, y: run.pos.y };
   facing = 1;
   particles.length = 0;
+  floaters.length = 0;
   refreshHUD();
   showScreen('play');
 }
@@ -813,12 +997,14 @@ function doAction(action) {
       sfx.dig();
       spawnParticles(
         b.x + (ev.x + 0.5) * b.cell, b.y + (ev.y + 0.5) * b.cell,
-        16, ['#9a7444', '#c8a468', '#6e4f2e', '#e7d3a8'],
+        24, ['#9a7444', '#c8a468', '#6e4f2e', '#e7d3a8'], 170,
       );
       if (ev.worm === 'good') {
         sfx.worm();
+        floater(b.x + (ev.x + 0.5) * b.cell, b.y + ev.y * b.cell, '+ worm 🪱', '#f4b3c4');
         toast(`Worm pouched (${run.carried.length} of ${POUCH_CAP}).`, true);
       } else if (ev.worm === 'spoiled') {
+        floater(b.x + (ev.x + 0.5) * b.cell, b.y + ev.y * b.cell, '❄ spoiled', '#cfe6f2');
         toast('Frozen solid — that worm is spoiled.');
       }
     } else if (ev.type === 'dig-rubble') {
@@ -839,19 +1025,25 @@ function doAction(action) {
       b.x + (run.larder.x + 0.5) * b.cell, b.y + (run.larder.y + 0.4) * b.cell,
       20, ['#e58aa5', '#f3e6c8', '#7d9a52'],
     );
+    floater(b.x + (run.larder.x + 0.5) * b.cell, b.y + run.larder.y * b.cell,
+      `+${ev.good} stored`, '#b9d18a');
     toast(`Stored ${ev.good} worm${ev.good === 1 ? '' : 's'} in the larder.`, true);
   }
+  const frostTook = run.rules.frost && run.frostRow > prevFrost;
   if (ev.collapsed) {
     sfx.collapse();
     shake = Math.max(shake, 0.7);
+    floater(b.x + (run.pos.x + 0.5) * b.cell, b.y + run.pos.y * b.cell, 'slump!', '#e7d3a8');
     toast('Loose soil slumped — settled rubble takes two digs.');
   }
-  if (run.rules.frost && run.frostRow > prevFrost) {
+  if (frostTook) {
+    floater(b.x + b.bw / 2, b.y + (run.frostRow + 0.4) * b.cell, `❄ frost row ${run.frostRow}`, '#dff2fa');
     toast(`Frost took row ${run.frostRow} — worms there freeze solid.`);
   }
   if (run.rules.breath && run.breath === 0 && prevBreath > 0) {
     toast('Out of breath — no digging until you reach air.');
-  } else if (run.rules.breath && run.breath === run.level.breathMax &&
+  } else if (!ev.collapsed && !frostTook && run.rules.breath &&
+             run.breath === run.level.breathMax &&
              prevBreath < run.level.breathMax && cellAt(run, run.pos.x, run.pos.y) === 'v') {
     toast('Sweet air — breath full.', true);
   }

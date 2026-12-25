@@ -29,7 +29,7 @@ costs a move against the first-snow budget.
 Stock the quota before the snow. Rank S/A/B is graded against
 solver par, and the paw-stamp goes on the seed packet.
 
-## Burrows (v0.4.0)
+## Burrows (v0.5.0)
 
 | Burrow | Name | Quota | Par | Snow |
 | --- | --- | --- | --- | --- |

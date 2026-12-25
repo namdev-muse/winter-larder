@@ -1,10 +1,10 @@
-// The Winter Larder v0.4.0 — pure deterministic sim.
+// The Winter Larder v0.5.0 — pure deterministic sim.
 // No DOM, no canvas, no Math.random: dig rules, named denials,
 // ranks, and the three depth systems (breath, loose-soil
 // collapse, frost front) unsealed burrow by burrow from VII:
 // breath alone, loose soil alone, frost alone, then all three
 // combined in X-XII.
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 export const POUCH_CAP = 3;
 
