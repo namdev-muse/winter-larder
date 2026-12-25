@@ -1,4 +1,4 @@
-// The Winter Larder v0.2.0 — headless render check: seed-packet
+// The Winter Larder v0.3.0 — headless render check: seed-packet
 // menu, burrow play, named denials, solver-line win, pause,
 // settings persistence, deep links, size sweep screenshots.
 import { launchGame, makeChecker } from './browser-harness.js';
@@ -18,7 +18,7 @@ async function shot(name) {
 try {
   await game.goto();
   let s = await state();
-  check('hook reports version 0.2.0', await page.evaluate(() => window.__larder.version) === '0.2.0');
+  check('hook reports version 0.3.0', await page.evaluate(() => window.__larder.version) === '0.3.0');
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('#menu-board h1').isVisible());
   check('twelve seed packets', await page.locator('#menu-cards .packet').count() === 12);
@@ -104,14 +104,14 @@ try {
   check('lost overlay visible', await page.locator('#settled').isVisible());
   await shot('lost3-1280x720.png');
 
-  // deep link burrow VI (M2 climax) + burrows IV/V captures
-  await game.goto('?level=6&unlock=1');
+  // deep link burrow XII (M3 climax) + burrows IV/VII/IX captures
+  await game.goto('?level=12&unlock=1');
   await page.waitForTimeout(500);
   s = await state();
-  check('burrow VI deep link starts, par 73 quota 8',
-    s.screen === 'play' && s.level === 6 && s.par === 73 && s.quota === 8, JSON.stringify(s));
-  await shot('burrow6-1280x720.png');
-  for (const n of [4, 5]) {
+  check('burrow XII deep link starts, par 73 quota 8',
+    s.screen === 'play' && s.level === 12 && s.par === 73 && s.quota === 8, JSON.stringify(s));
+  await shot('burrow12-1280x720.png');
+  for (const n of [4, 7, 9]) {
     await game.goto(`?level=${n}&unlock=1`);
     await page.waitForTimeout(500);
     s = await state();

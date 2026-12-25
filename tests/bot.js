@@ -1,4 +1,4 @@
-// The Winter Larder v0.2.0 — bot harness: exact BFS solver
+// The Winter Larder v0.3.0 — bot harness: exact BFS solver
 // certifies every par; seeded random, no-input and
 // one-strategy bots must fail; depth-system ablation proves
 // binding a sealed rule never eases par.
@@ -56,6 +56,10 @@ check('frost bound solvable on burrow II', !!solve(1, { rules: { frost: true } }
 check('frost bound solvable on burrow III', !!solve(2, { rules: { frost: true } }));
 check('frost bound strictly bites on burrow IV (56 > 52)',
   solve(3, { rules: { frost: true } }).par === 56);
+// M3: VII is designed for breath binding (breathMax 8, vents on
+// the deep corridors) — bound par strictly bites, still solvable.
+check('breath bound strictly bites on burrow VII (73 > 69)',
+  solve(6, { rules: { breath: true } }).par === 73);
 
 // random bot clears ~0%
 for (let i = 0; i < LEVELS.length; i++) {
