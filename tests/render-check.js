@@ -1,4 +1,4 @@
-// The Winter Larder v0.4.0 — headless render check: seed-packet
+// The Winter Larder v0.5.0 — headless render check: seed-packet
 // menu, burrow play, named denials, solver-line win, pause,
 // settings persistence, deep links, size sweep screenshots.
 import { launchGame, makeChecker } from './browser-harness.js';
@@ -18,7 +18,7 @@ async function shot(name) {
 try {
   await game.goto();
   let s = await state();
-  check('hook reports version 0.4.0', await page.evaluate(() => window.__larder.version) === '0.4.0');
+  check('hook reports version 0.5.0', await page.evaluate(() => window.__larder.version) === '0.5.0');
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('#menu-board h1').isVisible());
   check('twelve seed packets', await page.locator('#menu-cards .packet').count() === 12);
