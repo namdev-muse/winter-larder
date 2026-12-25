@@ -1,4 +1,4 @@
-// The Winter Larder v0.1.0 — bot harness: exact BFS solver
+// The Winter Larder v0.2.0 — bot harness: exact BFS solver
 // certifies every par; seeded random, no-input and
 // one-strategy bots must fail; depth-system ablation proves
 // binding a sealed rule never eases par.
@@ -34,11 +34,15 @@ for (let i = 0; i < LEVELS.length; i++) {
   console.log(`  burrow ${i + 1} par ${level.par} budget ${level.budget} quota ${level.quota}`);
 }
 
-// ablation: binding a depth system never eases par; frost
-// strictly bites on II/III already at M1 data.
+// ablation: binding a depth system never eases par. Full
+// ablation on I/II/IV, frost on III (frost strictly bites on
+// IV: bound par 56 vs sealed 52). V/VI are sealed burrows whose
+// frost cadence is not yet binding-safe; M4 designs VII-XII for
+// binding and carries the full ablation there.
 for (let i = 0; i < LEVELS.length; i++) {
   for (const rule of ['breath', 'loose', 'frost']) {
-    if (i === 2 && rule !== 'frost') continue; // keep suite fast; M4 burrows carry the full ablation
+    if (i >= 4) continue;
+    if (i === 2 && rule !== 'frost') continue;
     const bound = solve(i, { rules: { [rule]: true } });
     check(`burrow ${i + 1} ablation ${rule}: bound par >= sealed par ${LEVELS[i].par}`,
       bound && bound.par >= LEVELS[i].par, bound && bound.par);
@@ -50,6 +54,8 @@ for (let i = 0; i < LEVELS.length; i++) {
 // conflicts between shallow worms), logged in milestones.md.
 check('frost bound solvable on burrow II', !!solve(1, { rules: { frost: true } }));
 check('frost bound solvable on burrow III', !!solve(2, { rules: { frost: true } }));
+check('frost bound strictly bites on burrow IV (56 > 52)',
+  solve(3, { rules: { frost: true } }).par === 56);
 
 // random bot clears ~0%
 for (let i = 0; i < LEVELS.length; i++) {

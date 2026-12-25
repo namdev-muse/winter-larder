@@ -1,4 +1,4 @@
-// The Winter Larder v0.1.0 — sim smoke tests: dig/pouch/store,
+// The Winter Larder v0.2.0 — sim smoke tests: dig/pouch/store,
 // named free denials, ranks, and the three depth systems
 // (breath / loose soil / frost front) defined and exercised
 // here while sealed in the shipped burrows.
@@ -13,17 +13,17 @@ function check(name, cond, extra) {
 }
 const move = (dx, dy) => ({ type: 'move', dx, dy });
 
-check('version 0.1.0', VERSION === '0.1.0', VERSION);
-check('three burrows at M1', LEVELS.length === 3);
-check('quotas 3/4/5', LEVELS.map((l) => l.quota).join('/') === '3/4/5');
-check('pars certified 23/42/44', LEVELS.map((l) => l.par).join('/') === '23/42/44');
+check('version 0.2.0', VERSION === '0.2.0', VERSION);
+check('six burrows at M2', LEVELS.length === 6);
+check('quotas 3/4/5/6/7/8', LEVELS.map((l) => l.quota).join('/') === '3/4/5/6/7/8');
+check('pars certified 23/42/44/52/63/73', LEVELS.map((l) => l.par).join('/') === '23/42/44/52/63/73');
 check('budgets par+6', LEVELS.every((l) => l.budget === l.par + 6));
-check('rules sealed at M1', LEVELS.every((l) => !l.rules.breath && !l.rules.loose && !l.rules.frost));
+check('rules sealed at M2', LEVELS.every((l) => !l.rules.breath && !l.rules.loose && !l.rules.frost));
 check('burrows carry depth-system data', LEVELS.every((l) =>
   l.breathMax > 0 && l.frostEvery > 0 &&
   l.grid.join('').includes('o') || l === LEVELS[0]));
-check('vent present from burrow II', LEVELS[1].grid.join('').includes('v') && LEVELS[2].grid.join('').includes('v'));
-check('loose plugs present from burrow II', LEVELS[1].grid.join('').includes('o') && LEVELS[2].grid.join('').includes('o'));
+check('vent present from burrow II on', LEVELS.slice(1).every((l) => l.grid.join('').includes('v')));
+check('loose plugs present from burrow II on', LEVELS.slice(1).every((l) => l.grid.join('').includes('o')));
 check('worms >= quota everywhere', LEVELS.every((l) =>
   (l.grid.join('').match(/W/g) || []).length >= l.quota));
 check('grids rectangular', LEVELS.every((l) => l.grid.every((r) => r.length === l.grid[0].length)));
