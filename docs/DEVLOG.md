@@ -1,5 +1,15 @@
 # The Winter Larder — devlog
 
+## v1.0.0 — first snow, larder full (M6 release)
+
+Release-only bump from the playtested v0.5.0 build: no gameplay,
+feel or UI changes. Twelve burrows, breath / loose-soil / frost
+depth systems live and interacting, solver-certified pars,
+random and one-strategy bots fail everywhere, PEAK scorecard
+2.6 average with no category below 2, and the final live
+playthrough cleared Burrow XII at par for the Paw-stamp S.
+The winter quota is in. Dig well.
+
 ## v0.5.0 — the burrow becomes the hero (M5 PEAK pass)
 
 Graphics and menu max-out, no rule changes. The burrow-board
