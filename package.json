@@ -1,7 +1,7 @@
 {
   "name": "winter-larder",
-  "version": "0.2.0",
-  "description": "The Winter Larder — a 2D mole-burrow digging puzzle. Dig through the soil plugs, pouch each worm and haul the winter quota home before the first snow.",
+  "version": "0.3.0",
+  "description": "The Winter Larder \u2014 a 2D mole-burrow digging puzzle. Dig through the soil plugs, pouch each worm and haul the winter quota home before the first snow.",
   "type": "module",
   "private": true,
   "license": "MIT",

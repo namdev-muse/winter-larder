@@ -29,7 +29,7 @@ costs a move against the first-snow budget.
 Stock the quota before the snow. Rank S/A/B is graded against
 solver par, and the paw-stamp goes on the seed packet.
 
-## Burrows (v0.2.0)
+## Burrows (v0.3.0)
 
 | Burrow | Name | Quota | Par | Snow |
 | --- | --- | --- | --- | --- |
@@ -39,16 +39,27 @@ solver par, and the paw-stamp goes on the seed packet.
 | IV | The Deep Pockets | 6 | 52 | 58 |
 | V | The Cold Pantry | 7 | 63 | 69 |
 | VI | The Long Store | 8 | 73 | 79 |
+| VII | The Air Shafts | 7 | 69 | 75 |
+| VIII | The Loose Earth | 8 | 73 | 79 |
+| IX | The Frost Line | 8 | 73 | 79 |
+| X | The Far Larder | 8 | 73 | 79 |
+| XI | The Ninth Worm | 8 | 73 | 79 |
+| XII | The First Snow | 8 | 73 | 79 |
 
-Six burrows are dug; six seed packets wait sealed. Burrow I
+All twelve burrows are dug. Burrow I
 teaches dig, pouch and store; II forces a return haul; III
 offers seven worms for a quota of five and asks you to choose
 your route. IV hides worms behind double plugs and wants every
 one of its six; V wants seven of eight across three hauls; VI
 wants all eight while the grass silvers at the edges — the
-light cools burrow by burrow toward first snow.
+light cools burrow by burrow toward first snow. VII rests
+beside the air vents, VIII under pale loose earth, IX below
+the frost line — each foreshadows the sealed rule that opens
+there next. X mirrors the burrow so the larder sits far from
+habit, XI offers nine worms for a quota of eight, and XII
+hides its worms behind triple plugs at the door of winter.
 
-![Burrow VI, the long store](docs/screenshots/burrow6-1280x720.png)
+![Burrow XII, the first snow](docs/screenshots/burrow12-1280x720.png)
 
 Three depth rules are seeded in the soil, sealed for now:
 **breath** (digging underground drains it; air vents and the
