@@ -1,4 +1,4 @@
-// The Winter Larder v0.3.0 — bot harness: exact BFS solver
+// The Winter Larder v0.4.0 — bot harness: exact A* solver
 // certifies every par; seeded random, no-input and
 // one-strategy bots must fail; depth-system ablation proves
 // binding a sealed rule never eases par.
@@ -36,9 +36,7 @@ for (let i = 0; i < LEVELS.length; i++) {
 
 // ablation: binding a depth system never eases par. Full
 // ablation on I/II/IV, frost on III (frost strictly bites on
-// IV: bound par 56 vs sealed 52). V/VI are sealed burrows whose
-// frost cadence is not yet binding-safe; M4 designs VII-XII for
-// binding and carries the full ablation there.
+// IV: bound par 56 vs sealed 52).
 for (let i = 0; i < LEVELS.length; i++) {
   for (const rule of ['breath', 'loose', 'frost']) {
     if (i >= 4) continue;
@@ -56,10 +54,15 @@ check('frost bound solvable on burrow II', !!solve(1, { rules: { frost: true } }
 check('frost bound solvable on burrow III', !!solve(2, { rules: { frost: true } }));
 check('frost bound strictly bites on burrow IV (56 > 52)',
   solve(3, { rules: { frost: true } }).par === 56);
-// M3: VII is designed for breath binding (breathMax 8, vents on
-// the deep corridors) — bound par strictly bites, still solvable.
-check('breath bound strictly bites on burrow VII (73 > 69)',
-  solve(6, { rules: { breath: true } }).par === 73);
+// M4: VII-XII are designed for binding — sealing every rule
+// again must be strictly easier on each (ablation bite), and
+// the teaching burrows bite on their single live rule.
+for (let i = 6; i < 12; i++) {
+  const sealed = solve(i, { rules: { breath: false, loose: false, frost: false } });
+  check(`burrow ${i + 1} ablation: sealed par ${sealed && sealed.par} < bound par ${LEVELS[i].par}`,
+    sealed && sealed.par < LEVELS[i].par, sealed && sealed.par);
+  console.log(`  burrow ${i + 1} sealed par ${sealed && sealed.par} vs bound ${LEVELS[i].par}`);
+}
 
 // random bot clears ~0%
 for (let i = 0; i < LEVELS.length; i++) {

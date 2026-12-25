@@ -1,4 +1,4 @@
-// The Winter Larder v0.3.0 — capture menu + active-play shots
+// The Winter Larder v0.4.0 — capture menu + active-play shots
 // into docs/screenshots/ for README + eye inspection.
 import { launchGame } from './browser-harness.js';
 import path from 'node:path';
@@ -12,6 +12,10 @@ try {
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
     await game.goto(`?level=${n}&unlock=1`);
     await game.page.waitForTimeout(700);
+    if (n === 8) { // let the loose mouths slump to rubble
+      await game.page.keyboard.press('.');
+      await game.page.waitForTimeout(450);
+    }
     await game.shot(path.join(SHOTS, `burrow${n}-1280x720.png`));
   }
   // motion sequence: approach -> dig lunge -> worm pouched

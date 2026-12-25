@@ -1,4 +1,4 @@
-// The Winter Larder v0.3.0 — sim smoke tests: dig/pouch/store,
+// The Winter Larder v0.4.0 — sim smoke tests: dig/pouch/store,
 // named free denials, ranks, and the three depth systems
 // (breath / loose soil / frost front) defined and exercised
 // here while sealed in the shipped burrows.
@@ -13,12 +13,17 @@ function check(name, cond, extra) {
 }
 const move = (dx, dy) => ({ type: 'move', dx, dy });
 
-check('version 0.3.0', VERSION === '0.3.0', VERSION);
-check('twelve burrows at M3', LEVELS.length === 12);
+check('version 0.4.0', VERSION === '0.4.0', VERSION);
+check('twelve burrows', LEVELS.length === 12);
 check('quotas 3/4/5/6/7/8/7/8/8/8/8/8', LEVELS.map((l) => l.quota).join('/') === '3/4/5/6/7/8/7/8/8/8/8/8');
-check('pars certified 23/42/44/52/63/73/69/73/73/73/73/73', LEVELS.map((l) => l.par).join('/') === '23/42/44/52/63/73/69/73/73/73/73/73');
+check('pars certified 23/42/44/52/63/73/73/75/77/80/82/85', LEVELS.map((l) => l.par).join('/') === '23/42/44/52/63/73/73/75/77/80/82/85');
 check('budgets par+6', LEVELS.every((l) => l.budget === l.par + 6));
-check('rules sealed at M3', LEVELS.every((l) => !l.rules.breath && !l.rules.loose && !l.rules.frost));
+check('rules sealed I-VI', LEVELS.slice(0, 6).every((l) => !l.rules.breath && !l.rules.loose && !l.rules.frost));
+check('VII breath alone, VIII loose alone, IX frost alone',
+  LEVELS[6].rules.breath && !LEVELS[6].rules.loose && !LEVELS[6].rules.frost &&
+  !LEVELS[7].rules.breath && LEVELS[7].rules.loose && !LEVELS[7].rules.frost &&
+  !LEVELS[8].rules.breath && !LEVELS[8].rules.loose && LEVELS[8].rules.frost);
+check('X-XII all three rules live', LEVELS.slice(9).every((l) => l.rules.breath && l.rules.loose && l.rules.frost));
 check('burrows carry depth-system data', LEVELS.every((l) =>
   l.breathMax > 0 && l.frostEvery > 0 &&
   l.grid.join('').includes('o') || l === LEVELS[0]));
@@ -96,7 +101,7 @@ check('one larder + one start per burrow', LEVELS.every((l) => {
   check('rank B beyond', rankFor(run) === 'B');
 }
 
-// --- depth systems, exercised bound (sealed in shipped data) ---
+// --- depth systems, exercised bound ---
 // breath: drains, vent refills, zero breath refuses digging
 {
   const run = createRun(1, { rules: { breath: true }, budget: 999 });
@@ -114,17 +119,33 @@ check('one larder + one start per burrow', LEVELS.every((l) => {
   sealed.pos = { x: 6, y: 3 };
   check('sealed breath never refuses', applyAction(sealed, move(1, 0)).ok);
 }
-// loose soil: falls into open tunnel below when bound
+// loose soil: falls into open tunnel below when bound and
+// settles as rubble — two digs to clear
 {
   const run = createRun(1, { rules: { loose: true }, budget: 999 });
-  // loose plug at (7,4), tunnel below at (7,5)? row5: #.....sW###
   check('loose plug placed', cellAt(run, 6, 4) === 'o');
   applyAction(run, { type: 'wait' });
-  check('bound loose soil falls', cellAt(run, 6, 4) === '.' && cellAt(run, 6, 5) === 'o',
+  check('bound loose soil falls and settles as rubble',
+    cellAt(run, 6, 4) === '.' && cellAt(run, 6, 5) === 'r',
     `${cellAt(run, 6, 4)}/${cellAt(run, 6, 5)}`);
+  run.pos = { x: 5, y: 5 };
+  const crack = applyAction(run, move(1, 0));
+  check('first rubble dig cracks it, mole stays',
+    crack.ok && crack.event.type === 'dig-rubble' && run.pos.x === 5 && cellAt(run, 6, 5) === 'R');
+  const through = applyAction(run, move(1, 0));
+  check('second rubble dig clears through',
+    through.ok && run.pos.x === 6 && cellAt(run, 6, 5) === '.');
   const sealed = createRun(1, { budget: 999 });
   applyAction(sealed, { type: 'wait' });
   check('sealed loose soil stays', cellAt(sealed, 6, 4) === 'o');
+  // VIII: corridor-mouth slumps land as rubble on the first move
+  const viii = createRun(7, { budget: 999 });
+  applyAction(viii, { type: 'wait' });
+  // plugs fall through the holes the plugs below left, so
+  // rubble stacks down the corridor-mouth column
+  check('VIII mouths slump to rubble',
+    cellAt(viii, 2, 5) === 'r' && cellAt(viii, 2, 6) === 'r' && cellAt(viii, 2, 7) === 'r',
+    `${cellAt(viii, 2, 5)}/${cellAt(viii, 2, 6)}/${cellAt(viii, 2, 7)}`);
 }
 // frost front: rows advance; worm dug from frosted row spoils
 {
