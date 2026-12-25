@@ -1,4 +1,4 @@
-// The Winter Larder v0.5.0 — bot harness: exact A* solver
+// The Winter Larder v1.0.0 — bot harness: exact A* solver
 // certifies every par; seeded random, no-input and
 // one-strategy bots must fail; depth-system ablation proves
 // binding a sealed rule never eases par.

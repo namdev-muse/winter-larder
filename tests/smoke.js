@@ -1,4 +1,4 @@
-// The Winter Larder v0.5.0 — sim smoke tests: dig/pouch/store,
+// The Winter Larder v1.0.0 — sim smoke tests: dig/pouch/store,
 // named free denials, ranks, and the three depth systems
 // (breath / loose soil / frost front) defined and exercised
 // here while sealed in the shipped burrows.
@@ -13,7 +13,7 @@ function check(name, cond, extra) {
 }
 const move = (dx, dy) => ({ type: 'move', dx, dy });
 
-check('version 0.5.0', VERSION === '0.5.0', VERSION);
+check('version 1.0.0', VERSION === '1.0.0', VERSION);
 check('twelve burrows', LEVELS.length === 12);
 check('quotas 3/4/5/6/7/8/7/8/8/8/8/8', LEVELS.map((l) => l.quota).join('/') === '3/4/5/6/7/8/7/8/8/8/8/8');
 check('pars certified 23/42/44/52/63/73/73/75/77/80/82/85', LEVELS.map((l) => l.par).join('/') === '23/42/44/52/63/73/73/75/77/80/82/85');
