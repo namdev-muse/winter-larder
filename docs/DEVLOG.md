@@ -1,5 +1,22 @@
 # The Winter Larder — devlog
 
+## v0.3.0 — twelve burrows (M3)
+
+The full burrow is dug: VII The Air Shafts (quota 7, a rest
+beside the vents), VIII The Loose Earth and IX The Frost Line
+(8 each, foreshadowing their sealed rules), X The Far Larder
+(the burrow mirrored, haul home against habit), XI The Ninth
+Worm (8 of 9 — leave the meanest pocket sleeping) and XII The
+First Snow (triple plugs, frost at the grass roots). Pars
+69/73/73/73/73/73 are BFS-certified; the solver split into a
+packed-number sealed solver and a compact bound-rule solver
+(breath dominance, loose-plug positions), so binding breath
+on VII already bites (73 against sealed 69) without the old
+solver's memory blow-up. Random and one-strategy bots fail on
+all twelve. The light now cools across the full dozen toward
+first snow. Depth rules stay sealed until M4 unseals them one
+teaching burrow at a time.
+
 ## v0.2.0 — the deep pockets (M2)
 
 Burrows IV–VI join the seed packets: The Deep Pockets (quota
